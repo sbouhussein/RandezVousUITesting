@@ -50,3 +50,8 @@ class NotificationHelper(BaseHelper):
                     return item, label
                 time.sleep(2)
             return item, None
+
+    def arrives(self, org_id, qid, kind, expected):
+        """True if the right notification (title and text) reached the lock screen."""
+        item, label = self.lock_screen_notification(org_id, qid, kind, expected)
+        return bool(label) and f"{item.title}, {item.body}" in label
