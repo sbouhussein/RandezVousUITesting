@@ -9,6 +9,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 from helpers.common.notification_data_helper import sent_item, wait_for_web_token
 from helpers.web.base_helper import BaseHelper
+from helpers.web.homepage_helper import HomepageHelper
 from helpers.web.quest_test_data import BASE_URL
 
 
@@ -17,6 +18,15 @@ class NotificationSettingHelper(BaseHelper):
 
     toggle = (By.XPATH, "//button[starts-with(@aria-label, 'Notifications:')]")
     LABELS = {0: "None", 1: "Announcements only", 2: "All activity"}
+
+    @classmethod
+    def open(cls, driver, quest_id):
+        """Signs in, opens the quest and returns the helper with notifications allowed."""
+        driver.get(BASE_URL)
+        HomepageHelper(driver).sign_in_and_find_quest(quest_id)
+        setting = cls(driver)
+        setting.grant_browser_permission()
+        return setting
 
     def grant_browser_permission(self):
         """Grants the permission the prompt would; turning a setting on needs it."""
