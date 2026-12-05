@@ -12,6 +12,8 @@ def open_settings(driver):
     setting = NotificationSettingHelper(driver)
     setting.grant_browser_permission()
     return setting
+
+
 EXPECTED = {0: (False, False), 1: (True, False), 2: (True, True)}  # setting -> (announcement, post)
 
 

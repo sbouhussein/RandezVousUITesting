@@ -7,11 +7,12 @@ from helpers.web.quest_test_data import ORG_ID
 
 
 def arrives(bell, kind, expected):
-    """Sends `kind` while locked; returns whether a lock-screen notification arrived, asserting that one that does carries the right title and message."""
+    """Sends `kind` while locked; True if a notification arrived (checks its title and text)."""
     item, label = bell.lock_screen_notification(ORG_ID, QUEST_ID, kind, expected)
     if label:
-        assert f"{item.title}, {item.body}" in label, f"The {kind} notification should read '{item.title}' / '{item.body}', but the lock screen shows: {label}"
+        assert f"{item.title}, {item.body}" in label, f"{kind} should read '{item.title}' / '{item.body}', lock screen shows: {label}"
     return bool(label)
+
 
 EXPECTED = {0: (False, False), 1: (True, False), 2: (True, True)}  # setting -> (announcement, post) reach the lock screen
 

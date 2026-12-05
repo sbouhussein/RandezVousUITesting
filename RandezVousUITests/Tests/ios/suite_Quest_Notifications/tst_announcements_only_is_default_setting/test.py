@@ -22,7 +22,7 @@ def wait_for_setting(timeout=15):
 def test_announcements_only_is_default_setting(rv_driver):
     """On a quest whose default notification setting is Announcements Only, a new member starts on it: notified of announcements, not of feed posts."""
     delete_subscriber(TEST_EMAIL, ORG_ID, QUEST_ID)
-    with edited_quest(ORG_ID, QUEST_ID, defaultNotificationSetting=1):  # the app reads quests live; restored afterwards
+    with edited_quest(ORG_ID, QUEST_ID, defaultNotificationSetting=1):  # app reads quests live
         CustomQuestPage(rv_driver).sign_in_and_join(keep_keychain=True)
         FeedHelper(rv_driver).open_feed()
         default = wait_for_setting()

@@ -1,9 +1,6 @@
-"""Checks which quest notifications the deployed Cloud Function sends, without needing a device to receive them.
-
-The function (sendCustomQuestFeedNotification) sends to every subscriber whose setting allows the item, then deletes
-any device token FCM rejects. A malformed "sentinel" token on the user is therefore deleted exactly when the user was
-selected. A control subscriber on All Notifications gets its own sentinel, so "not notified" is only concluded once the
-function is known to have processed the item."""
+"""Which quest notifications the deployed function sends, checked without a device.
+sendCustomQuestFeedNotification deletes any token FCM rejects, so a junk "sentinel" token on the user disappears
+exactly when the user was picked. A control subscriber on All gets its own sentinel to show the function ran."""
 import time
 import uuid
 from contextlib import contextmanager
@@ -30,8 +27,7 @@ def _sentinel():
 
 
 def _feed_item(kind, author_uid, stamp):
-    """Announcements are shaped like rvsite's admin tool writes them; posts are free-form comments by another account.
-    `stamp` (a time) makes each message distinguishable from notifications left on the lock screen by earlier runs."""
+    # announcements look like the ones rvsite's admin tool writes; stamp keeps runs apart on the lock screen
     if kind == "announcement":
         return {"type": "announcement", "title": "Test announcement", "message": f"Automated test announcement, please ignore ({stamp})",
                 "author": {"id": "x", "username": "Admin", "icon": -10}}
@@ -39,37 +35,23 @@ def _feed_item(kind, author_uid, stamp):
 
 
 def notification_text(kind, stamp):
-    """(title, body) the function puts in the push for an item sent by `_feed_item`."""
+    """(title, body) of the push for a `_feed_item`."""
     if kind == "announcement":
         return "Test announcement", f"Automated test announcement, please ignore ({stamp})"
     return f"@{TEST_AUTHOR} posted to your quest", f"Automated test post, please ignore ({stamp})"
 
 
 def user_notified(org_id, qid, email, kind, timeout=60):
-    """Posts a `kind` ("announcement" or "post") item to the quest feed and returns whether `email` was selected for a notification.
-    Raises if the function never handled the item (control sentinel still there after `timeout`)."""
-    _require_qa()
+    """Posts an "announcement" or "post" and returns whether `email` was picked. Raises if the function never ran."""
     uid = fb_auth.get_user_by_email(email).uid
-    quest = _db().collection("Organizations").document(org_id).collection("quests").document(qid)
-    user_token, control_token = _sentinel(), _sentinel()
-    quest.collection("subscribers").document(CONTROL_UID).set({"notificationSetting": 2, "uid": CONTROL_UID})
-    _tokens(CONTROL_UID).document(control_token).set({"platform": "ios", "createdAt": firestore.SERVER_TIMESTAMP})
+    user_token = _sentinel()
     _tokens(uid).document(user_token).set({"platform": "ios", "createdAt": firestore.SERVER_TIMESTAMP})
-    item = _feed_item(kind, AUTHOR_UID, time.strftime("%H:%M:%S"))
-    item["timestamp"] = firestore.SERVER_TIMESTAMP
-    ref = _feed_ref(org_id, qid).add(item)[1]
     try:
-        deadline = time.monotonic() + timeout
-        while _tokens(CONTROL_UID).document(control_token).get().exists:
-            if time.monotonic() > deadline:
-                raise RuntimeError("The notification function never handled the feed item (control token was not removed)")
-            time.sleep(3)
+        with sent_item(org_id, qid, kind) as item:
+            item.wait_processed(timeout)
         return not _tokens(uid).document(user_token).get().exists
     finally:
-        ref.delete()
         _tokens(uid).document(user_token).delete()
-        _tokens(CONTROL_UID).document(control_token).delete()
-        quest.collection("subscribers").document(CONTROL_UID).delete()
 
 
 def _token_is_live(token):
@@ -82,9 +64,8 @@ def _token_is_live(token):
 
 
 def wait_for_web_token(email, since, timeout=45):
-    """Waits until the browser has registered a push token for `email` after `since` (a datetime) that FCM accepts; False if none does.
-    The page registers a token more than once and the first can be replaced, so a token that merely exists isn't enough.
-    Sending before then reaches no browser."""
+    """True once a web token newer than `since` that FCM accepts exists. The page registers several and the first can be
+    replaced, so an existing token isn't enough."""
     _require_qa()
     uid = fb_auth.get_user_by_email(email).uid
     deadline = time.monotonic() + timeout
@@ -98,7 +79,7 @@ def wait_for_web_token(email, since, timeout=45):
 
 
 def delete_web_tokens(email, since):
-    """Removes the web push tokens a test run registered (those created after `since`) so they don't pile up on the account."""
+    """Deletes web tokens created after `since` so they don't pile up."""
     _require_qa()
     uid = fb_auth.get_user_by_email(email).uid
     for d in _tokens(uid).where("platform", "==", "web").stream():
@@ -111,14 +92,13 @@ class SentItem:
         self.title, self.body, self._processed = title, body, processed
 
     def wait_processed(self, timeout=60):
-        """Waits until the function has handled the item (a control subscriber's sentinel token was removed); raises if it never does."""
+        """Waits for the control subscriber's sentinel to be deleted; raises on timeout."""
         self._processed(timeout)
 
 
 @contextmanager
 def sent_item(org_id, qid, kind):
-    """Posts an announcement or feed post and yields a SentItem with the title and message the push should carry.
-    A control subscriber on All Notifications tells wait_processed() when the function has run. Everything is deleted on exit."""
+    """Posts an announcement or post and yields a SentItem with the expected title and body. Deletes everything on exit."""
     _require_qa()
     quest = _db().collection("Organizations").document(org_id).collection("quests").document(qid)
     control_token = _sentinel()

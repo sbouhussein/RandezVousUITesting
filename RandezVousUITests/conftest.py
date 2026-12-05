@@ -41,7 +41,7 @@ REPORT_RETENTION_COUNT = int(os.getenv("REPORT_RETENTION_COUNT", "20"))
 LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Tests", "logs")
 
 
-# Test categories (run with scripts/run_tests.sh or `pytest -m <name>`), assigned by path so there is one list to edit.
+# test categories (`pytest -m <name>` or scripts/run_tests.sh), assigned by path
 ACCESS_SUITES = ("suite_Quest_Access_Restrictions", "suite_Quest_Bans", "suite_Domain_Specific_Tests", "suite_Quest_Onboarding_Access")
 ACCESS_TESTS = ("tst_cannot_join_ended_quest", "tst_complete_expired_quest", "tst_complete_domain_restricted_quest")
 UX_SUITES = ("suite_Custom_Quest_Entry_Point", "suite_Quest_Activity", "suite_Quest_Feed", "suite_Quest_Leaderboard")
