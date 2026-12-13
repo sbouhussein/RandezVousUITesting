@@ -24,9 +24,10 @@ def test_cannot_join_when_banned_or_ended(desktop_safari_driver, restrict):
         clear_stale_grant(TEST_USER_EMAIL, OPEN_QUEST_ID)
         doc_id = restrict(TEST_USER_EMAIL, **restriction)
         driver.get(onboarding_url(OPEN_QUEST_ID))
-        onboarding.click_start_quest()
 
-        assert access.is_restricted_banner_visible(custom_timeout=15), f"Expected the restricted banner ({name})"
+        # The quest data carries the ban, so the banner replaces Start Quest on load
+        assert access.is_restricted_banner_visible(custom_timeout=30), f"Expected the restricted banner ({name})"
+        assert not onboarding.is_visible(onboarding.start_quest_button, custom_timeout=2), f"No Start Quest when banned ({name})"
         assert not has_quest_grant(TEST_USER_EMAIL, OPEN_QUEST_ID), f"A banned join must not create a grant ({name})"
         unban_user(ORG_ID, doc_id)  # so the next case isn't also blocked by this one
 

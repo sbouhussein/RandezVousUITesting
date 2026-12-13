@@ -1,11 +1,16 @@
 """Direct Firestore setup/teardown for quest-access scenarios (bans, stale grants) shared by iOS and web.
 Mirrors the restriction schema in rvsite's backend/lib/restrictionUtils.js; needs firebase_init (randezvous-qa)."""
 import json
+import secrets
+import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 import firebase_admin
 from firebase_admin import auth as fb_auth, firestore, storage
+from google.cloud.firestore_v1.base_query import FieldFilter
+
+from helpers.web.quest_test_data import AUTOMATION_EMAIL_DOMAIN
 
 QA_PROJECT = "randezvous-qa"
 QA_BUCKET = "randezvous-qa.firebasestorage.app"
@@ -137,3 +142,57 @@ def edited_activity(org_id, qid, activity_id, **fields):
         yield
     finally:
         blob.upload_from_string(original, content_type="application/json")
+
+
+# On a reserved domain, so the verification mail these accounts trigger is never sent
+VERIFY_EMAIL_TEMPLATE = "qa-verify+{tag}@" + AUTOMATION_EMAIL_DOMAIN
+VERIFY_PASSWORD = "OmarTest123"
+
+
+@contextmanager
+def unverified_domain_user():
+    """Yields (email, password) for a new, unverified password account on AUTOMATION_EMAIL_DOMAIN with a username.
+    Deletes the account, its Mail docs and its MailThrottle doc afterwards."""
+    _require_qa()
+    tag = secrets.token_hex(4)
+    email, username = VERIFY_EMAIL_TEMPLATE.format(tag=tag), f"qaverify{tag}"
+    uid = fb_auth.create_user(email=email, password=VERIFY_PASSWORD, email_verified=False).uid
+    db = firestore.client()
+    # Without a username both apps stop at "Create Your Username" before joining
+    db.collection("Users").document(uid).set({"username": username, "uid": uid, "email": email})
+    try:
+        yield email, VERIFY_PASSWORD
+    finally:
+        for doc in verify_mails(email):
+            doc.reference.delete()
+        db.collection("MailThrottle").document(uid).delete()
+        for grant in db.collection("Users").document(uid).collection("questGrants").stream():
+            grant.reference.delete()
+        delete_user_by_email(email)
+
+
+def wait_for_verify_mails(email, count=1, timeout=15):
+    """Polls until at least `count` verifyEmail Mail docs exist for `email`; returns them (maybe fewer on timeout)."""
+    deadline = time.time() + timeout
+    while True:
+        mails = verify_mails(email)
+        if len(mails) >= count or time.time() > deadline:
+            return mails
+        time.sleep(1)
+
+
+def verify_mails(email):
+    """The verifyEmail Mail docs queued for `email`."""
+    query = (firestore.client().collection("Mail")
+             .where(filter=FieldFilter("to", "==", email.lower()))
+             .where(filter=FieldFilter("type", "==", "verifyEmail")))
+    return list(query.stream())
+
+
+def is_email_verified(email):
+    return fb_auth.get_user_by_email(email).email_verified
+
+
+def set_email_verified(email, verified=True):
+    _require_qa()
+    fb_auth.update_user(fb_auth.get_user_by_email(email).uid, email_verified=verified)

@@ -8,7 +8,7 @@ from helpers.web.quest_test_data import (
     ACTIVITY_QUEST_ID, ACTIVITY_QUEST_LOCATION, GOOGLE_DOMAIN_EMAIL, ORG_ID, onboarding_url,
 )
 
-DOMAIN_POLICY = {"type": "google_hd", "allowedDomains": ["randezvous.com"]}
+DOMAIN_POLICY = {"type": "email_domain", "allowedDomains": ["randezvous.com"], "googleWorkspace": True}
 
 
 @pytest.mark.usefixtures("fresh_web_backend")

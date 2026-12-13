@@ -23,6 +23,8 @@ class QuestOnboardingHelper(BaseHelper):
     join_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Join Quest")
     start_adventure_button = (AppiumBy.ACCESSIBILITY_ID, "Start Adventure!")
     close_button = (AppiumBy.ACCESSIBILITY_ID, "Cancel")
+    # Inbox step (an unverified email on the allowed domain)
+    verified_button = (AppiumBy.ACCESSIBILITY_ID, "I've Verified")
     # Quest detail header, shown once the flow hands over to the joined quest.
     exit_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Exit Quest")
 
@@ -63,6 +65,9 @@ class QuestOnboardingHelper(BaseHelper):
         self.submit_username()
         self.click_start_adventure()
         self.wait.until(EC.visibility_of_element_located(self.exit_quest_button))
+
+    def click_verified(self):
+        self.click(self.verified_button)
 
     def close(self):
         self.click(self.close_button)

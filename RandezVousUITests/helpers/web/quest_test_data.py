@@ -16,6 +16,11 @@ TEAM_QUEST_ID = "web-team-open"                           # team-enabled, open a
 DOMAIN_RESTRICTED_TEAM_QUEST_ID = "web-team-domain"       # team-enabled, randezvous.com only
 OPEN_QUEST_ID = "web-open"                                # no team, open access
 RESTRICTED_QUEST_ID = "web-restricted"                    # no team, randezvous.com only
+REQUIRE_ACCOUNT_QUEST_ID = "web-require-account"          # no team, requireAccount, no domain policy
+AUTOMATION_RESTRICTED_QUEST_ID = "web-restricted-automation"  # no team, AUTOMATION_EMAIL_DOMAIN only
+
+# Reserved TLD (RFC 2606): processMailQueue never sends to it, so test accounts here can't receive real mail.
+AUTOMATION_EMAIL_DOMAIN = "rv-automation.test"
 
 # The geolocation the web tests mock when completing ACTIVITY_QUEST_ID's location activity.
 ACTIVITY_QUEST_LOCATION = (41.282778, -157.829444)

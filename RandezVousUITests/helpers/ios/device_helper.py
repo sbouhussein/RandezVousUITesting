@@ -32,6 +32,11 @@ class DeviceHelper(DeviceHelperBase):
         })
         print("App relaunched in pre-auth state.")
 
+    def background_app(self, seconds=2):
+        """Sends the app to the background and brings it back, which fires the scenePhase .active change."""
+        self.driver.execute_script('mobile: backgroundApp', {'seconds': seconds})
+        self.wait_for_app_foreground()
+
     def set_simulator_location(self, lat=DEFAULT_SIM_LOCATION[0], lon=DEFAULT_SIM_LOCATION[1]):
         print("Forcing location via Appium Driver...")
         try:

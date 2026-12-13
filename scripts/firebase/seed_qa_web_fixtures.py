@@ -1,7 +1,7 @@
-"""Seeds the randezvous-qa web fixtures (idempotent; QA only): quests cloned from `test-automation-quest` plus the test accounts."""
-import copy
+"""Seeds the randezvous-qa web fixtures (idempotent; QA only): quests shaped like rvsite's POST /api/admin/quest, plus the test accounts."""
 import datetime
 import json
+import re
 import sys
 import warnings
 from pathlib import Path
@@ -18,7 +18,6 @@ from helpers.web import quest_test_data as data  # noqa: E402
 QA_PROJECT = "randezvous-qa"
 QA_BUCKET = "randezvous-qa.firebasestorage.app"
 KEY_PATH = REPO_ROOT / "private" / "service-account-key-qa.json"
-TEMPLATE_QID = "test-automation-quest"
 
 UTC = datetime.timezone.utc
 ACTIVE_START = datetime.datetime(2026, 9, 17, 3, 0, tzinfo=UTC)
@@ -26,10 +25,16 @@ ACTIVE_END = datetime.datetime(2030, 9, 17, 3, 0, tzinfo=UTC)
 EXPIRED_START = datetime.datetime(2026, 8, 1, 14, 0, tzinfo=UTC)
 EXPIRED_END = datetime.datetime(2026, 9, 6, 14, 5, tzinfo=UTC)
 
-# activityTypes entries read "<type> challenge:<id>" -- the type prefix isn't the validation method name for honor.
-TYPE_PREFIX = {"honorCode": "honor", "photo": "photo", "prompt": "prompt", "location": "location"}
+# rvsite METHOD_TO_CHALLENGE_TYPE: activityTypes entries read "<challenge type>:<id>"
+CHALLENGE_TYPE = {"honorCode": "honor challenge", "photo": "photo challenge", "prompt": "prompt challenge",
+                  "location": "location challenge"}
+# rvsite backend/lib/brandColors.js; quests without their own colors take the org's, then these
+BRAND_GREEN, BRAND_BEIGE = "#649C64", "#FDF6E2"
 
-RESTRICTED_POLICY = {"type": "google_hd", "allowedDomains": ["randezvous.com"]}
+# The normalized shape admin saves write (rvsite parseDomainPolicy)
+RESTRICTED_POLICY = {"type": "email_domain", "allowedDomains": ["randezvous.com"], "googleWorkspace": True}
+# Reserved TLD: processMailQueue never sends to it, so verification tests queue mail that can't go out
+AUTOMATION_POLICY = {"type": "email_domain", "allowedDomains": [data.AUTOMATION_EMAIL_DOMAIN], "googleWorkspace": False}
 
 
 def activity(aid, name, method, **extra):
@@ -75,6 +80,12 @@ FIXTURES = [
     dict(qid=data.RESTRICTED_QUEST_ID, title="Web Restricted Quest (randezvous.com only)",
          description="Web UI tests: no teams, restricted to randezvous.com Google accounts.",
          activities=[HONOR], policy=RESTRICTED_POLICY),
+    dict(qid=data.AUTOMATION_RESTRICTED_QUEST_ID, title="Web Restricted Quest (automation domain only)",
+         description="Web and iOS UI tests: email verification, restricted to a reserved, undeliverable domain.",
+         activities=[HONOR], policy=AUTOMATION_POLICY),
+    dict(qid=data.REQUIRE_ACCOUNT_QUEST_ID, title="Web Require Account Quest",
+         description="Web and iOS UI tests: no teams, accounts only (no guests), any domain.",
+         activities=[HONOR], require_account=True),
 ]
 
 # (email, password, username); a username-less account never leaves /login, so each needs one.
@@ -93,29 +104,42 @@ def init():
     return firestore.client(), storage.bucket()
 
 
-def seed_quest(db, bucket, template, fx):
+def to_hex(color, default):
+    """rvsite toHex: #rrggbb (adding a missing '#'), else `default`."""
+    c = color if not isinstance(color, str) or color.startswith("#") else f"#{color}"
+    return c if isinstance(c, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", c) else default
+
+
+def seed_quest(db, bucket, org, fx):
+    """Writes the quest doc, activities file, quest_index entry and org `qids` entry the admin create route writes."""
     qid = fx["qid"]
-    doc = copy.deepcopy(template)
-    doc.update(
-        id=qid, questCode=qid, title=fx["title"], description=fx["description"],
-        orgId=data.ORG_ID, visible=True, hasFeed=True,
-        activityTypes=[f"{TYPE_PREFIX[a['eligibleValidationMethods'][0]]} challenge:{a['id']}" for a in fx["activities"]],
-        activityPrompts=fx.get("prompts", {}), activityPromptAnswers=fx.get("answers", {}),
-        accessPolicy=fx.get("policy"),
+    doc = dict(
+        title=fx["title"], description=fx["description"], additionalInfo="",
         startTime=fx.get("start", ACTIVE_START), endTime=fx.get("end", ACTIVE_END),
-        infoUpdatedAt=firestore.SERVER_TIMESTAMP,
+        precision=100, questCode=qid, hasFeed=True, visible=True, isStrict=True,
+        activityTypes=[f"{CHALLENGE_TYPE[a['eligibleValidationMethods'][0]]}:{a['id']}" for a in fx["activities"]],
+        activityPrompts=fx.get("prompts", {}), activityPromptAnswers=fx.get("answers", {}), pointValues={},
+        id=qid, orgId=data.ORG_ID, orgName=org.get("orgName", "Unknown"), isCustom=True,
+        primaryColorString=to_hex(org.get("primaryColorString"), BRAND_GREEN),
+        secondaryColorString=to_hex(org.get("secondaryColorString"), BRAND_BEIGE),
+        contact={"createdAt": firestore.SERVER_TIMESTAMP, "createdBy": "qa-seed"},
     )
-    doc.pop("teamSetup", None)
+    # The route stores these only when set
+    if fx.get("policy"):
+        doc["accessPolicy"] = fx["policy"]
+    if fx.get("require_account"):
+        doc["requireAccount"] = True
     if fx.get("team"):
         doc["teamSetup"] = {"enabled": True}
 
-    org = db.collection("Organizations").document(data.ORG_ID)
-    org.collection("quests").document(qid).set(doc)
+    org_ref = db.collection("Organizations").document(data.ORG_ID)
+    org_ref.collection("quests").document(qid).set(doc)
     bucket.blob(f"OrganizationQuests/{data.ORG_ID}/Quests/{qid}/{qid}.json").upload_from_string(
         json.dumps(fx["activities"]), content_type="application/json")
     db.collection("quest_index").document(qid).set(
         {"qid": qid, "orgId": data.ORG_ID, "createdAt": firestore.SERVER_TIMESTAMP})
-    org.update({"privateQids": firestore.ArrayUnion([qid])})
+    # Private quests aren't live in prod yet, so fixtures are regular quests (earlier seeds used privateQids)
+    org_ref.update({"qids": firestore.ArrayUnion([qid]), "privateQids": firestore.ArrayRemove([qid])})
     print(f"  quest  {qid}")
 
 
@@ -157,17 +181,14 @@ def seed_google_account(db, uid, email, username):
 
 def main():
     db, bucket = init()
-    org = db.collection("Organizations").document(data.ORG_ID)
-    if not org.get().exists:
+    org_doc = db.collection("Organizations").document(data.ORG_ID).get()
+    if not org_doc.exists:
         sys.exit(f"Organizations/{data.ORG_ID} not found in {QA_PROJECT}.")
-    template_ref = org.collection("quests").document(TEMPLATE_QID).get()
-    if not template_ref.exists:
-        sys.exit(f"Template quest {TEMPLATE_QID} not found in {QA_PROJECT}; can't clone fixtures.")
-    template = template_ref.to_dict()
+    org = org_doc.to_dict()
 
     print(f"Seeding {QA_PROJECT} web fixtures (org {data.ORG_ID}):")
     for fx in FIXTURES:
-        seed_quest(db, bucket, template, fx)
+        seed_quest(db, bucket, org, fx)
     for email, password, username in ACCOUNTS:
         seed_account(db, email, password, username)
     seed_google_account(db, data.GOOGLE_DOMAIN_UID, data.GOOGLE_DOMAIN_EMAIL, data.GOOGLE_DOMAIN_USERNAME)
