@@ -1,15 +1,16 @@
 import pytest
 
-from helpers.ios import CustomQuestPage, DeviceHelper, GuestJoinHelper, LeaderboardHelper
-from helpers.ios.ios_test_data import GUEST_USERNAME
+from helpers.ios import CustomQuestPage, DeviceHelper, LeaderboardHelper, QuestHelper, QuestOnboardingHelper
+from helpers.ios.ios_test_data import GUEST_USERNAME, QUEST_ID
 
 
 @pytest.mark.cleanup(type="username", value=GUEST_USERNAME)
 def test_complete_quest_from_dashboard(rv_driver):
-    guest = GuestJoinHelper(rv_driver)
-    assert guest.open_dashboard(), "Quests Dashboard not detected"
-    guest.enter_code()
-    guest.finish_onboarding()
+    app, onboarding = QuestHelper(rv_driver), QuestOnboardingHelper(rv_driver)
+    app.open_guest_dashboard()
+    app.click_enter_quest_code()
+    onboarding.submit_code(QUEST_ID)
+    onboarding.finish_as_new_user()
 
     DeviceHelper(rv_driver).set_simulator_location()
     quest = CustomQuestPage(rv_driver)

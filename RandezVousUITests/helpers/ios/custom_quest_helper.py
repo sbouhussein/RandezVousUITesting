@@ -7,6 +7,7 @@ from helpers.ios.login_page_helper import LoginPageHelper
 from helpers.ios.profile_helper import ProfileHelper
 from helpers.ios.device_helper import DeviceHelper
 from helpers.ios.ios_test_data import QUEST_ID, TEST_EMAIL, TEST_PASSWORD
+from helpers.ios.quest_onboarding_helper import QuestOnboardingHelper
 from helpers.ios.system_prompt_helper import SystemPromptHelper
 
 
@@ -19,16 +20,13 @@ class QuestHelper(BaseHelper, LoginPageHelper, ProfileHelper):
     quests_header = (AppiumBy.ACCESSIBILITY_ID, "Quests")
     active_badge = (AppiumBy.ACCESSIBILITY_ID, "Active")
     custom_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Find")
-    join_quest_page = (AppiumBy.ACCESSIBILITY_ID, "Find a Quest")
+    # Guest Quests tab: the "Joining a Custom Quest?" card's button.
+    enter_quest_code_button = (AppiumBy.ACCESSIBILITY_ID, "Enter Quest Code")
     info_button = (AppiumBy.IOS_PREDICATE, "label == 'Quest rules'")
     daily_challenge_section_label = (AppiumBy.ACCESSIBILITY_ID, "DAILY CHALLENGE")
     start_daily_quest_button = (AppiumBy.IOS_CLASS_CHAIN, '**/XCUIElementTypeButton[`name CONTAINS "Start!"`]')
     # First-launch "Monthly Quests" carousel that covers the Quests page.
     onboarding_skip_button = (AppiumBy.IOS_PREDICATE, "type == 'XCUIElementTypeButton' AND label == 'Skip'")
-    sign_in_prompt = (
-        AppiumBy.ACCESSIBILITY_ID,
-        "Create an account or sign back in to customize your profile and get activities personalized just for you.",
-    )
 
     def navigate_to_quests_tab(self):
         print("Navigating to Quests Tab")
@@ -50,9 +48,18 @@ class QuestHelper(BaseHelper, LoginPageHelper, ProfileHelper):
             print("Skipped the Monthly Quests onboarding carousel.")
 
     def click_custom_quest_button(self):
-        self.wait.until(EC.element_to_be_clickable(self.custom_quest_button)).click()
-        assert self.wait.until(EC.visibility_of_element_located(self.join_quest_page)).is_displayed(), \
-            "Custom Quest overlay did not appear"
+        self.click(self.custom_quest_button)
+        if not QuestOnboardingHelper(self.driver).is_code_step_displayed():
+            raise TimeoutException("Quest code entry did not open from Find")
+
+    def open_guest_dashboard(self):
+        """Signs out, continues as a guest and opens the Quests tab."""
+        self.sign_out_if_signed_in()
+        self.click_skip_authentication()
+        self.navigate_to_quests_tab()
+
+    def click_enter_quest_code(self):
+        self.click(self.enter_quest_code_button)
 
     def click_info_icon(self):
         self.wait.until(EC.element_to_be_clickable(self.info_button)).click()
@@ -77,19 +84,8 @@ class CustomQuestPage(BaseHelper):
         self.driver = driver
         self.wait = WebDriverWait(self.driver, 15)
 
-    quest_code_input_field = (AppiumBy.CLASS_NAME, "XCUIElementTypeTextField")
-    find_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Find Quest")
-    clear_search_button = (AppiumBy.ACCESSIBILITY_ID, "Clear Search")
-    found_quest_title_label = (AppiumBy.ACCESSIBILITY_ID, "Found a Custom Quest")
-    start_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Start Quest")
-    create_own_quest_link = (AppiumBy.ACCESSIBILITY_ID, "Want to create a quest of your own?")
-    view_requirements_button = (AppiumBy.ACCESSIBILITY_ID, "View Requirements")
     primary_exit_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Exit Quest")
     secondary_exit_confirm_button = (AppiumBy.IOS_CLASS_CHAIN, '**/XCUIElementTypeSheet/**/XCUIElementTypeButton[`name == "Exit Quest"`]')
-    hide_requirements_button = (AppiumBy.ACCESSIBILITY_ID, "Hide Requirements")
-    quest_title = (AppiumBy.IOS_CLASS_CHAIN, "**/XCUIElementTypeStaticText[`label == 'automation2'`][1]")
-    quest_date_range = (AppiumBy.ACCESSIBILITY_ID, "March 9, 2026 - March 3, 2027")
-    quest_feed_button = (AppiumBy.ACCESSIBILITY_ID, "Quest Feed, : Hello")
     check_quest_requirements = (AppiumBy.ACCESSIBILITY_ID, "View Quest Requirements")
     view_prompt = (AppiumBy.ACCESSIBILITY_ID, "View Prompt")
     prompt_text_box = (AppiumBy.IOS_CLASS_CHAIN, "**/XCUIElementTypeTextView")
@@ -113,45 +109,30 @@ class CustomQuestPage(BaseHelper):
         "/following::XCUIElementTypeButton[@name='Complete in Quest']",
     )
     finish_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Finish Quest")
-    log_in_button = (AppiumBy.ACCESSIBILITY_ID, "Log in")
     prompt_nav_bar = (AppiumBy.ACCESSIBILITY_ID, "Prompt Activity")
     trivia_incorrect_message = (AppiumBy.ACCESSIBILITY_ID, "Not quite, try again.")
     # Shown in place of the "Complete in Quest" button when the user is out of range.
     out_of_range_message = (AppiumBy.IOS_PREDICATE, 'label CONTAINS "away from being able to complete this activity"')
 
-    def sign_in_and_join(self, email=TEST_EMAIL, password=TEST_PASSWORD, quest_code=QUEST_ID):
+    def sign_in(self, email=TEST_EMAIL, password=TEST_PASSWORD):
         QuestHelper(self.driver).sign_out_if_signed_in()
         LoginPageHelper(self.driver).login_with_credentials(email, password)
-        self.join_custom_quest(quest_code)
 
-    def join_custom_quest(self, quest_code):
+    def submit_code_from_quests_tab(self, quest_code):
+        """Quests tab -> Find -> submit the code, stopping at whatever the onboarding flow shows."""
         quest_helper = QuestHelper(self.driver)
-
         quest_helper.navigate_to_quests_tab()
         quest_helper.click_custom_quest_button()
-        self.enter_quest_code(quest_code)
-        self.click_find_quest()
-        self.click_start_quest()
-        # A first-time start lands on the quest detail screen, not the Quests list.
+        QuestOnboardingHelper(self.driver).submit_code(quest_code)
+
+    def try_join(self, quest_code, email=TEST_EMAIL, password=TEST_PASSWORD):
+        self.sign_in(email, password)
+        self.submit_code_from_quests_tab(quest_code)
+
+    def sign_in_and_join(self, email=TEST_EMAIL, password=TEST_PASSWORD, quest_code=QUEST_ID):
+        self.try_join(quest_code, email, password)
+        # An account with a username joins straight from the code and lands on the quest.
         self.wait.until(EC.visibility_of_element_located(self.primary_exit_quest_button))
-
-    def enter_quest_code(self, code):
-        field = self.wait.until(EC.element_to_be_clickable(self.quest_code_input_field))
-        field.clear()
-        field.send_keys(code)
-
-    def click_find_quest(self):
-        self.wait.until(EC.element_to_be_clickable(self.find_quest_button)).click()
-
-    def verify_quest_is_found(self):
-        return self.wait.until(EC.visibility_of_element_located(self.found_quest_title_label)).is_displayed()
-
-    def click_start_quest(self):
-        start_btn = self.wait.until(EC.presence_of_element_located(self.start_quest_button))
-        self.driver.execute_script('mobile: tap', {'element': start_btn.id, 'x': 10, 'y': 10})
-
-    def click_clear_search(self):
-        self.wait.until(EC.element_to_be_clickable(self.clear_search_button)).click()
 
     def click_trivia_activity(self, activity, max_swipes=5):
         locator = (AppiumBy.IOS_PREDICATE, f'name CONTAINS "{activity}"')

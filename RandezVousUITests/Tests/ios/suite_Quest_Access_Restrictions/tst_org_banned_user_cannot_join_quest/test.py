@@ -1,5 +1,5 @@
 from helpers.common.access_data_helper import has_quest_grant
-from helpers.ios import AccessHelper
+from helpers.ios import CustomQuestPage, QuestOnboardingHelper
 from helpers.ios.ios_test_data import QUEST_ID, TEST_EMAIL
 
 REASON = "Automated test restriction: org ban"
@@ -8,8 +8,8 @@ REASON = "Automated test restriction: org ban"
 def test_org_banned_user_cannot_join_quest(rv_driver, restrict):
     """An org-wide ban blocks joining any of the org's quests."""
     restrict(TEST_EMAIL, level="org", reason=REASON)
-    access = AccessHelper(rv_driver)
-    access.try_join(QUEST_ID)
+    quest, access = CustomQuestPage(rv_driver), QuestOnboardingHelper(rv_driver)
+    quest.try_join(QUEST_ID)
 
     assert access.wait_for_text(REASON), "The ban reason should be shown to the banned user"
     assert not access.is_joined(), "A banned user must not reach the quest"

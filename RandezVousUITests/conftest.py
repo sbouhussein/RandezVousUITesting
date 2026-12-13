@@ -210,20 +210,61 @@ def _build_options(bundle_id, udid, no_reset=False, is_headless=False, show_ques
     return options
 
 
-# Device log lines echoed into the test's output: evidence for auth/App Check failures.
-_NETWORK_LOG_PATTERN = re.compile(
-    r"CFNetwork|cloudfunctions|\.run\.app|firebaseappcheck|googleapis\.com|"
-    r"AppCheck|Unauthenticated|Must be signed in|status \d{3}|response_status=\d+",
-    re.IGNORECASE,
-)
+# Device log signal for the report; everything else (connection setup, DNS, TLS, UIKit, haptics) is noise.
+_HTTP_ERROR = re.compile(r"Task <([\w-]+)>\.<\d+> received response, status ([45]\d\d)")
+# Task lines only name a connection: its host is in the start line's URL or, when that's redacted to a hash,
+# its DNS lookups. Connection numbers restart per launch, so key by pid.
+_PID = re.compile(r"RandezVous\[(\d+):")
+_CONNECTION_URL = re.compile(r"\[C(\d+) .*?url: https?://([^/ ,]+)")
+_CONNECTION_DNS = re.compile(r"\[C(\d+)\.[\d.]+\] .*?hostname=(\S+?)\.?(?:\s|$)")
+_TASK_CONNECTION = re.compile(r"Task <([\w-]+)>\.<\d+> now using Connection (\d+)")
+_REQUEST_FAILED = re.compile(r"finished with error \[(-?\d+)\]")
+# Firebase/Google SDK lines: "11.15.0 - [FirebaseFirestore][I-FST000001] <message>"
+_SDK_MESSAGE = re.compile(r"\[com\.google[^\]]*\]\]? [\d.]+ - (\[[^\]]+\])\[[^\]]+\] (.*)")
+_SDK_PROBLEM = re.compile(r"fail|error|denied|permission|unauthenticated|app ?check|invalid|expired|timed? ?out", re.I)
+# App Check rejections vs a Cloud Function's own auth check (both surface client-side as "Unauthenticated").
+_AUTH_MARKER = re.compile(r"\bApp ?Check\b|\bUnauthenticated\b|Must be signed in", re.I)
+# Apple's connection/DNS/TLS logging names hosts like firebaseappcheck.googleapis.com.
+_NETWORK_PLUMBING = re.compile(r"\[com\.apple\.(network|CFNetwork)")
+_TIMESTAMP = re.compile(r"^\S+ (\d\d:\d\d:\d\d)")
+
+
+def _device_log_highlights(log_text):
+    """Distinct problem lines from the app's console log, each with a count and first time seen."""
+    found = {}  # message -> [first time, count]; dicts keep first-seen order
+
+    def add(message, line):
+        if message not in found:
+            ts = _TIMESTAMP.match(line)
+            found[message] = [ts.group(1) if ts else "", 0]
+        found[message][1] += 1
+
+    lines = log_text.splitlines()
+    hosts, task_hosts = {}, {}
+    for line in lines:
+        pid = _PID.search(line)
+        if pid and (m := _CONNECTION_URL.search(line) or _CONNECTION_DNS.search(line)):
+            hosts.setdefault((pid.group(1), m.group(1)), m.group(2))
+        elif pid and (m := _TASK_CONNECTION.search(line)):
+            task_hosts[m.group(1)] = hosts.get((pid.group(1), m.group(2)))
+
+    for line in lines:
+        if m := _HTTP_ERROR.search(line):
+            add(f"HTTP {m.group(2)} from {task_hosts.get(m.group(1)) or 'unknown host'}", line)
+        elif m := _REQUEST_FAILED.search(line):
+            add(f"Request failed with NSURLError {m.group(1)}", line)
+        elif (m := _SDK_MESSAGE.search(line)) and _SDK_PROBLEM.search(m.group(2)):
+            add(f"{m.group(1)} {m.group(2).strip()}", line)
+        elif _AUTH_MARKER.search(line) and not _NETWORK_PLUMBING.search(line):
+            add(line.split("] ", 2)[-1].strip(), line)
+    return [f"{t}  {f'{n}x ' if n > 1 else ''}{msg}" for msg, (t, n) in found.items()]
 
 
 @pytest.fixture
 def ios_device_log(request):
     """Saves the RandezVous process's simulator console log for the test's duration to
-    Tests/logs/device_console/<test_name>.log and echoes the network-relevant lines. That's where
-    an App Check rejection can be told apart from a Cloud Function's own auth check (both surface
-    client-side as "Unauthenticated").
+    Tests/logs/device_console/<test_name>.log and prints only its highlights (HTTP errors, failed
+    requests, Firebase problems, App Check/auth markers), deduplicated.
 
     Reads back with `log show --last` after the test: a live `log stream` attached unreliably, and
     `--start` is interpreted as local time."""
@@ -249,15 +290,14 @@ def ios_device_log(request):
     with open(log_path, "w", encoding="utf-8") as f:
         f.write(result.stdout)
 
-    network_lines = [line for line in result.stdout.splitlines() if _NETWORK_LOG_PATTERN.search(line)]
-
-    print(f"\n📱 Device console log saved to: {log_path}")
-    if network_lines:
-        print("📡 Network-relevant lines from this test:")
-        for line in network_lines:
+    highlights = _device_log_highlights(result.stdout)
+    print(f"\n📱 Device console log: {log_path}")
+    if highlights:
+        print("📡 Device log highlights (HTTP errors, failed requests, Firebase problems):")
+        for line in highlights:
             print(f"    {line}")
     else:
-        print("📡 No network-relevant lines found in this test's window.")
+        print("📡 Device log: no HTTP errors, failed requests or Firebase problems.")
 
 
 @pytest.fixture
