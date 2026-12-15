@@ -17,3 +17,12 @@ jobs:
           python-version: "3.12"
       - run: pip install PyYAML==6.0.2
       - run: python scripts/scenarios.py check
+      # The interactive coverage page (search, filters, sorting), downloadable from the run's Summary page.
+      - run: python scripts/scenarios.py render
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-page
+          path: coverage.html
+          if-no-files-found: ignore

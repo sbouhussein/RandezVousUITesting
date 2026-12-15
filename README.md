@@ -323,7 +323,15 @@ Notes:
 
 ## Test Scenarios and Coverage
 
-**[COVERAGE.md](COVERAGE.md)** shows every scenario we want covered, by category, with its status on iOS, Web and Android and links to the tests that cover it.
+**[COVERAGE.md](COVERAGE.md)** shows every scenario we want covered, by category, with its status on iOS, Web and Android and links to the tests that cover it. For searching, filtering and sorting, use the generated page:
+
+```bash
+python scripts/scenarios.py open     # writes coverage.html (gitignored) and opens it
+```
+
+Filter by category, path, platform and status, search across IDs, titles, setup and test names, sort any column, and click a row for its setup, tests and an **Edit in scenarios.yaml** link (GitHub's web editor, which opens a PR). Filters are kept in the URL, so a view like "Android gaps" can be bookmarked. CI attaches the same page to every run as the `coverage-page` artifact.
+
+To add a scenario from the terminal, run `python scripts/scenarios.py new`: it asks for the title, categories, path, platforms and setup, assigns the next free ID, files it next to its category's scenarios and re-renders. Agents can pass everything as flags (`--title`, `--category` (repeatable), `--path`, `--platforms ios,web`, `--setup`, `--notes`).
 
 - **`RandezVousUITests/scenarios.yaml`** is the list of scenarios (ID, title, categories, happy/unhappy path, platforms, data setup). It replaces the Google Sheet.
 - **Tests link to scenarios** with `@pytest.mark.scenario("ONB-004")` (several IDs allowed; `partial="why"` for partial coverage). The platform comes from the driver fixture.
@@ -366,7 +374,7 @@ def test_complete_honor_activity(desktop_safari_driver):
 ```
 
 ```bash
-python scripts/scenarios.py render   # rewrites COVERAGE.md
+python scripts/scenarios.py render   # rewrites COVERAGE.md and coverage.html
 python scripts/scenarios.py check    # what CI runs
 ```
 

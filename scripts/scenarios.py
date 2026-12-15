@@ -2,17 +2,22 @@
 """Keep the scenario list, the tests and COVERAGE.md in step.
 
     python scripts/scenarios.py check    # fail on drift (CI runs this)
-    python scripts/scenarios.py render   # rewrite COVERAGE.md
+    python scripts/scenarios.py render   # rewrite COVERAGE.md and coverage.html
+    python scripts/scenarios.py open     # render, then open coverage.html (search, filter, sort)
+    python scripts/scenarios.py new      # add a scenario (prompts; or pass --title etc.), then render
 
 Reads RandezVousUITests/scenarios.yaml and the @pytest.mark.scenario markers in every Tests/**/test.py.
 Test files are parsed, not imported, so this needs only PyYAML (no Appium, Selenium or Firebase).
 """
 import argparse
 import ast
+import json
 import re
 import subprocess
 import sys
-from collections import defaultdict
+import webbrowser
+from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -21,6 +26,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS_FILE = ROOT / "RandezVousUITests" / "scenarios.yaml"
 TESTS_DIR = ROOT / "RandezVousUITests" / "Tests"
 COVERAGE_FILE = ROOT / "COVERAGE.md"
+HTML_FILE = ROOT / "coverage.html"  # gitignored; CI uploads it as a build artifact
+HTML_TEMPLATE = Path(__file__).resolve().parent / "coverage_template.html"
+ISSUE_TEMPLATE = "test_scenario.yml"
 
 PLATFORMS = ("ios", "web", "android")
 PLATFORM_LABELS = {"ios": "iOS", "web": "Web", "android": "Android"}
@@ -216,7 +224,7 @@ def render(categories, scenarios, links):
         "| Platform | Scenarios | Covered | Partial | App gap | Not covered |",
         "|---|---:|---:|---:|---:|---:|",
     ]
-    statuses = {s["id"]: {p: status(s, p, links[s["id"]][p]) for p in PLATFORMS} for s in scenarios}
+    statuses = statuses_for(scenarios, links)
     for p in PLATFORMS:
         counts = defaultdict(int)
         for sid in statuses:
@@ -253,13 +261,180 @@ def render(categories, scenarios, links):
     return "\n".join(lines) + "\n"
 
 
+def statuses_for(scenarios, links):
+    return {s["id"]: {p: status(s, p, links[s["id"]][p]) for p in PLATFORMS} for s in scenarios}
+
+
+def _git(*args):
+    try:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def repo_info():
+    """GitHub URL, and the branch links should point at: this one if it's on origin, else main."""
+    remote = _git("remote", "get-url", "origin")
+    match = re.search(r"github\.com[:/](.+?)(?:\.git)?$", remote)
+    url = f"https://github.com/{match.group(1)}" if match else ""
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+    if not branch or branch == "HEAD" or not _git("rev-parse", "--verify", "-q", f"origin/{branch}"):
+        branch = "main"
+    return url, branch, _git("rev-parse", "--short", "HEAD") or "unknown"
+
+
+def scenario_lines():
+    """{scenario id: line number in scenarios.yaml}, for Edit links."""
+    lines = {}
+    for n, line in enumerate(SCENARIOS_FILE.read_text().splitlines(), 1):
+        m = re.match(r"\s*-\s+id:\s*([A-Z]+-\d{3})", line)
+        if m:
+            lines[m.group(1)] = n
+    return lines
+
+
+def render_html(categories, scenarios, links):
+    url, branch, commit = repo_info()
+    statuses = statuses_for(scenarios, links)
+    yaml_rel = SCENARIOS_FILE.relative_to(ROOT).as_posix()
+    line_of = scenario_lines()
+    data = {
+        "meta": {
+            "branch": branch, "commit": commit, "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "yamlUrl": f"{url}/blob/{branch}/{yaml_rel}",
+            "newIssueUrl": f"{url}/issues/new?template={ISSUE_TEMPLATE}",
+        },
+        "categories": categories,
+        "scenarios": [{
+            "id": s["id"], "title": s["title"], "categories": s["categories"], "path": s["path"],
+            "setup": s.get("setup", ""), "notes": s.get("notes", ""), "status": statuses[s["id"]],
+            "editUrl": f"{url}/edit/{branch}/{yaml_rel}#L{line_of.get(s['id'], 1)}",
+            "tests": [{
+                "platform": p, "name": r.name, "partial": partial, "xfail": r.xfail,
+                "url": f"{url}/blob/{branch}/{r.path.as_posix()}",
+            } for p in PLATFORMS for r, partial in links[s["id"]][p]],
+        } for s in scenarios],
+    }
+    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return HTML_TEMPLATE.read_text().replace("/*DATA*/", payload)
+
+
+# ---- new scenario --------------------------------------------------------------------------------
+
+def _yaml_scalar(value):
+    """value as a one-line YAML scalar, quoted only when it needs to be."""
+    value = " ".join(str(value).split())
+    return yaml.safe_dump({"k": value}, width=10_000, allow_unicode=True)[3:].rstrip("\n")
+
+
+def _ask(prompt, default=None):
+    suffix = f" [{default}]" if default else ""
+    try:
+        answer = input(f"{prompt}{suffix}: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        sys.exit("\nCancelled, nothing added.")
+    return answer or (default or "")
+
+
+def _ask_categories(categories):
+    names = list(categories)
+    for i, name in enumerate(names, 1):
+        print(f"  {i}. {name} - {categories[name]}")
+    while True:
+        picked = _ask("Categories (numbers, comma-separated; the first is where it's listed)")
+        try:
+            return [names[int(x) - 1] for x in picked.replace(" ", "").split(",") if x]
+        except (ValueError, IndexError):
+            print("  Enter numbers from the list, e.g. 3,1")
+
+
+def add_scenario(args, categories, scenarios):
+    interactive = sys.stdin.isatty()
+
+    def need(value, flag, prompt, **kw):
+        if value:
+            return value
+        if not interactive:
+            sys.exit(f"Missing --{flag} (not a terminal, so I can't ask)")
+        return _ask(prompt, **kw)
+
+    title = need(args.title, "title", "Title (the expected behavior, one line)")
+    cats = args.category or (_ask_categories(categories) if interactive else None)
+    if not cats:
+        sys.exit("Missing --category")
+    unknown = [c for c in cats if c not in categories]
+    if unknown:
+        sys.exit(f"Unknown category {', '.join(unknown)}. Use one of: {', '.join(categories)} "
+                 f"(or add a category at the top of {SCENARIOS_FILE.name})")
+    path = need(args.path, "path", "Path (happy/unhappy)", default="happy")
+    platforms = need(args.platforms, "platforms", "Platforms (ios,web,android)", default="ios,web")
+    setup = need(args.setup, "setup", "Data setup")
+    notes = args.notes if args.notes is not None else (_ask("Notes (optional)") if interactive else "")
+
+    # Prefix: the one already used for scenarios listed under this category.
+    used = Counter(s["id"].split("-")[0] for s in scenarios if s.get("categories", [None])[0] == cats[0])
+    prefix = args.prefix or (used.most_common(1)[0][0] if used else "")
+    if not prefix:
+        prefix = need(None, "prefix", f"ID prefix for the new category {cats[0]} (e.g. PRF)").upper()
+    numbers = [int(s["id"].split("-")[1]) for s in scenarios if s["id"].startswith(prefix + "-")]
+    sid = f"{prefix}-{(max(numbers) if numbers else 0) + 1:03d}"
+
+    block = [
+        f"  - id: {sid}",
+        f"    title: {_yaml_scalar(title)}",
+        f"    categories: [{', '.join(cats)}]",
+        f"    path: {path}",
+        f"    platforms: [{', '.join(p.strip() for p in platforms.split(','))}]",
+        f"    setup: {_yaml_scalar(setup)}",
+    ]
+    if notes:
+        block.append(f"    notes: {_yaml_scalar(notes)}")
+
+    original = SCENARIOS_FILE.read_text()
+    lines = original.rstrip("\n").split("\n")
+    # Insert after the last scenario with this prefix, so the file stays grouped; else at the end.
+    last = max((n - 1 for i, n in scenario_lines().items() if i.startswith(prefix + "-")), default=None)
+    at = len(lines)
+    if last is not None:
+        at = last + 1
+        while at < len(lines) and not re.match(r"  (- id:|# )", lines[at]):
+            at += 1
+        while lines[at - 1].strip() == "":
+            at -= 1
+    lines[at:at] = [""] + block
+    SCENARIOS_FILE.write_text("\n".join(lines) + "\n")
+
+    errors = []
+    load_scenarios(errors)
+    if errors:
+        SCENARIOS_FILE.write_text(original)
+        sys.exit("Not added:\n  - " + "\n  - ".join(errors))
+    print(f"Added {sid}: {title}")
+    print(f'Link tests with  @pytest.mark.scenario("{sid}")')
+    return sid
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("check", "render"))
+    parser.add_argument("command", choices=("check", "render", "open", "new"))
+    new = parser.add_argument_group("new (anything left out is asked for)")
+    new.add_argument("--title")
+    new.add_argument("--category", action="append", help="repeat for several; the first is where it's listed")
+    new.add_argument("--path", choices=PATHS)
+    new.add_argument("--platforms", help="comma-separated: ios,web,android")
+    new.add_argument("--setup")
+    new.add_argument("--notes")
+    new.add_argument("--prefix", help="ID prefix, only needed for a category with no scenarios yet")
     args = parser.parse_args()
 
     errors = []
     categories, scenarios = load_scenarios(errors)
+    if args.command == "new":
+        if errors:
+            sys.exit("Fix scenarios.yaml first:\n  - " + "\n  - ".join(errors))
+        add_scenario(args, categories, scenarios)
+        categories, scenarios = load_scenarios(errors)
+        args.command = "render"
     tests = collect_tests(errors)
     links = link_tests(scenarios, tests, errors)
     if errors:
@@ -269,9 +444,12 @@ def main():
         return 1
 
     output = render(categories, scenarios, links)
-    if args.command == "render":
+    if args.command in ("render", "open"):
         COVERAGE_FILE.write_text(output)
-        print(f"Wrote {COVERAGE_FILE.relative_to(ROOT)} ({len(scenarios)} scenarios, {len(tests)} tests)")
+        HTML_FILE.write_text(render_html(categories, scenarios, links))
+        print(f"Wrote {COVERAGE_FILE.name} and {HTML_FILE.name} ({len(scenarios)} scenarios, {len(tests)} tests)")
+        if args.command == "open":
+            webbrowser.open(HTML_FILE.as_uri())
         return 0
     current = COVERAGE_FILE.read_text() if COVERAGE_FILE.exists() else ""
     if current != output:
