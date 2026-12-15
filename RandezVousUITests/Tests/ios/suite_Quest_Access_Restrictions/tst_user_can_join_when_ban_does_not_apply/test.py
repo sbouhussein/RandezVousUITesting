@@ -1,3 +1,5 @@
+import pytest
+
 from datetime import timedelta
 
 from helpers.common.access_data_helper import has_quest_grant
@@ -13,6 +15,7 @@ CASES = [
 ]
 
 
+@pytest.mark.scenario("BAN-002", "BAN-004", "BAN-005")
 def test_user_can_join_when_ban_does_not_apply(rv_driver, restrict):
     """Bans that don't apply let the user join. Each case joins a different quest (a held grant skips the ban
     check) from a fresh sign-in, replacing the one restriction doc."""

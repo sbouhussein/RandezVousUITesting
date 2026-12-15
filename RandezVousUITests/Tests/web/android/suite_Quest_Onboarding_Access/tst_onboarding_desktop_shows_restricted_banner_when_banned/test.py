@@ -4,6 +4,7 @@ from helpers.web import AccessControlHelper, HomepageHelper, OnboardingPageHelpe
 from helpers.web.quest_test_data import ORG_ID, OPEN_QUEST_ID, TEST_USER_EMAIL, onboarding_url
 
 
+@pytest.mark.scenario("BAN-001")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_onboarding_desktop_shows_restricted_banner_when_banned(desktop_safari_driver, banned_user):
     """Start Quest shows RestrictedBanner for a banned user; uses the open quest because a restricted one hits the domain check first."""

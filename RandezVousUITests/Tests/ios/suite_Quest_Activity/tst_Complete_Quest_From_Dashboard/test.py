@@ -4,6 +4,7 @@ from helpers.ios import CustomQuestPage, DeviceHelper, GuestJoinHelper, Leaderbo
 from helpers.ios.ios_test_data import GUEST_USERNAME
 
 
+@pytest.mark.scenario("CMP-001")
 @pytest.mark.cleanup(type="username", value=GUEST_USERNAME)
 def test_complete_quest_from_dashboard(rv_driver):
     guest = GuestJoinHelper(rv_driver)

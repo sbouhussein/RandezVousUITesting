@@ -5,6 +5,7 @@ from helpers.ios.ios_test_data import GUEST_USERNAME
 from helpers.web.quest_test_data import RESTRICTED_QUEST_ID
 
 
+@pytest.mark.scenario("DOM-005")
 @pytest.mark.cleanup(type="username", value=GUEST_USERNAME)
 def test_guest_must_use_google_for_domain_quest(rv_driver):
     """A guest entering a domain-restricted quest's code is asked to sign in with Google first (not driven)."""

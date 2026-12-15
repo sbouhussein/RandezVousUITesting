@@ -4,6 +4,7 @@ from helpers.web import AccessControlHelper, HomepageHelper, OnboardingPageHelpe
 from helpers.web.quest_test_data import ORG_ID, OPEN_QUEST_ID, TEST_USER_EMAIL, onboarding_url
 
 
+@pytest.mark.scenario("BAN-001")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_onboarding_mobile_shows_restricted_banner_when_banned(mobile_chrome_driver, banned_user):
     """AppActionCard shows RestrictedBanner for a banned user."""

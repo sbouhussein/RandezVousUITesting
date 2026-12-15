@@ -1,0 +1,19 @@
+# Keeps RandezVousUITests/scenarios.yaml, the tests' @pytest.mark.scenario markers and COVERAGE.md in step.
+# Runs no UI tests (no simulator, emulator or browser): it only parses files, so it takes seconds.
+name: Scenario coverage
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install PyYAML==6.0.2
+      - run: python scripts/scenarios.py check

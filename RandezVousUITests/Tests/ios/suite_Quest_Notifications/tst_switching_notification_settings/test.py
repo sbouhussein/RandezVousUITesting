@@ -9,6 +9,7 @@ from helpers.web.quest_test_data import ORG_ID
 EXPECTED = {0: (False, False), 1: (True, False), 2: (True, True)}  # setting -> (announcement, post) reach the lock screen
 
 
+@pytest.mark.scenario("NOT-005")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_switching_notification_settings(rv_driver):
     """Switching the setting changes what reaches the lock screen straight away, checked against both kinds of item each time."""

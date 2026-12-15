@@ -4,6 +4,7 @@ from helpers.web import AccessControlHelper, HomepageHelper
 from helpers.web.quest_test_data import ORG_ID, TEAM_QUEST_ID, TEST_USER_EMAIL, team_url
 
 
+@pytest.mark.scenario("BAN-001")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_team_view_shows_restricted_banner_when_banned(desktop_safari_driver, banned_user):
     """TeamView shows RestrictedBanner for a banned user."""

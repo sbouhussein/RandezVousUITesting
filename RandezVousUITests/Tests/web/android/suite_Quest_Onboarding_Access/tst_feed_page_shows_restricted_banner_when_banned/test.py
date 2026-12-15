@@ -4,6 +4,7 @@ from helpers.web import AccessControlHelper, HomepageHelper
 from helpers.web.quest_test_data import ORG_ID, OPEN_QUEST_ID, TEST_USER_EMAIL, feed_url
 
 
+@pytest.mark.scenario("BAN-001")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_feed_page_shows_restricted_banner_when_banned(desktop_safari_driver, banned_user):
     """A banned user sees RestrictedBanner instead of the generic "Feed Not Available" error."""

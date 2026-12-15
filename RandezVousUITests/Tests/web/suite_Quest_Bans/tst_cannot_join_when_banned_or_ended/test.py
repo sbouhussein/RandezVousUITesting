@@ -12,6 +12,7 @@ BAN_CASES = [
 ]
 
 
+@pytest.mark.scenario("ONB-007", "BAN-003", "BAN-006")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_cannot_join_when_banned_or_ended(desktop_safari_driver, restrict):
     """Banned users get the restricted banner and an ended quest is viewable but not joinable; none gets access."""

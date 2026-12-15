@@ -6,6 +6,7 @@ from helpers.web import HomepageHelper, QuestHelper
 from helpers.web.quest_test_data import BASE_URL, RESTRICTED_QUEST_ID, WRONG_DOMAIN_EMAIL, WRONG_DOMAIN_PASSWORD
 
 
+@pytest.mark.scenario("DOM-001")
 @pytest.mark.cleanup(type="email", value=WRONG_DOMAIN_EMAIL)
 def test_join_quest_blocked_wrong_domain(desktop_safari_driver):
     desktop_safari_driver.get(BASE_URL)

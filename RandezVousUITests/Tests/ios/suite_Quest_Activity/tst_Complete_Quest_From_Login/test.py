@@ -4,6 +4,7 @@ from helpers.ios import CustomQuestPage, LeaderboardHelper, DeviceHelper
 from helpers.ios.ios_test_data import TEST_EMAIL
 
 
+@pytest.mark.scenario("CMP-001", "LB-002")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_complete_quest_from_login(rv_driver):
     quest = CustomQuestPage(rv_driver)

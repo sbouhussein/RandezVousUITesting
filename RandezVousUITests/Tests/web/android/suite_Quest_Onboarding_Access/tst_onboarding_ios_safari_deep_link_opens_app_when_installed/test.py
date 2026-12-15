@@ -1,8 +1,11 @@
+import pytest
+
 from helpers.ios.device_helper import DeviceHelper, RV_BUNDLE_ID
 from helpers.web import OnboardingPageHelper
 from helpers.web.quest_test_data import RESTRICTED_QUEST_ID, onboarding_url
 
 
+@pytest.mark.scenario("ONB-003")
 def test_onboarding_ios_safari_deep_link_opens_app_when_installed(safari_driver):
     """The deep link brings the installed RV app to the foreground; needs the app installed."""
     driver = safari_driver

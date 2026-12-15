@@ -6,6 +6,7 @@ from helpers.ios.feed_data_helper import ORG_ID, QUEST_ID, photo_visibility, utc
 from helpers.ios.ios_test_data import TEST_EMAIL
 
 
+@pytest.mark.scenario("FEED-002")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_public_photo_with_feed_disabled(rv_driver):
     """With the feed turned off, a Public photo is still saved but no feed post is made."""

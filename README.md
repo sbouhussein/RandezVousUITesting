@@ -14,6 +14,7 @@ Automated UI test suite for RandezVous, built with [pytest](https://pytest.org).
 - [Setup](#setup)
 - [Running Tests](#running-tests) (including the [run script](#run-script-proof-of-concept))
 - [Repository Structure](#repository-structure)
+- [Test Scenarios and Coverage](#test-scenarios-and-coverage)
 - [Adding Tests](#adding-tests)
 - [Style Guide](#style-guide)
 - [Known Quirks](#known-quirks)
@@ -331,6 +332,18 @@ Notes:
 
 ---
 
+## Test Scenarios and Coverage
+
+**[COVERAGE.md](COVERAGE.md)** shows every scenario we want covered, by category, with its status on iOS, Web and Android and links to the tests that cover it.
+
+- **`RandezVousUITests/scenarios.yaml`** is the list of scenarios (ID, title, categories, happy/unhappy path, platforms, data setup). It replaces the Google Sheet.
+- **Tests link to scenarios** with `@pytest.mark.scenario("ONB-004")` (several IDs allowed; `partial="why"` for partial coverage). The platform comes from the driver fixture.
+- **`COVERAGE.md` is generated**: run `python scripts/scenarios.py render` after changing either, and commit the result.
+- **CI** (`.github/workflows/scenario-coverage.yml`) runs `python scripts/scenarios.py check` on every pull request and push to `main`. It fails if a test has no scenario, names an unknown one, covers a platform its scenario doesn't list, or if `COVERAGE.md` is stale. It runs no UI tests.
+- **To propose a scenario**, open a GitHub issue with the **New test scenario** form. Whoever automates it adds the YAML entry and tests and closes the issue from that PR.
+
+---
+
 ## Adding Tests
 
 ### 1. Create the test directory
@@ -354,7 +367,21 @@ One test function per file, named `test_<what_it_tests>`. Take a driver fixture 
 | `mobile_chrome_driver` | Web | Desktop Chrome spoofing an Android user-agent — cheap phone-layout checks, not real intent-link behavior |
 | `android_chrome_driver` | Android | Test needs real mobile Chrome / Android's actual intent-link resolution (e.g. deep-link flows) |
 
-### 3. Add helpers for new screens
+### 3. Link it to a scenario
+
+Decorate the test with the scenario(s) it covers, adding a scenario to `RandezVousUITests/scenarios.yaml` if none fits, then regenerate the coverage table:
+
+```python
+@pytest.mark.scenario("ACT-001")
+def test_complete_honor_activity(desktop_safari_driver):
+```
+
+```bash
+python scripts/scenarios.py render   # rewrites COVERAGE.md
+python scripts/scenarios.py check    # what CI runs
+```
+
+### 4. Add helpers for new screens
 
 Create a new file in `helpers/ios/` or `helpers/web/` named after the screen or feature: `<screen_name>_helper.py`. Add its classes to that package's `__init__.py` so tests can import them with `from helpers.ios import ...` (or `helpers.web`).
 

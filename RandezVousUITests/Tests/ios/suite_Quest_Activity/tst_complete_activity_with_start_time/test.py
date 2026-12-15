@@ -11,6 +11,7 @@ HONOR_ACTIVITY_ID = 1000  # the open quest's only activity
 STARTS = [("30 minutes before it starts", timedelta(minutes=30)), ("23 hours after it started", timedelta(hours=-23))]
 
 
+@pytest.mark.scenario("ACT-008")
 @pytest.mark.parametrize("when,offset", STARTS, ids=[name for name, _ in STARTS])
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_complete_activity_with_start_time(rv_driver, when, offset):

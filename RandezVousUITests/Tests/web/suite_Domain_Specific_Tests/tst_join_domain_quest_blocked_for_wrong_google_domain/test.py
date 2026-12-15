@@ -7,6 +7,7 @@ from helpers.web.quest_test_data import (
 )
 
 
+@pytest.mark.scenario("DOM-001", "DOM-004")
 @pytest.mark.cleanup(type="email", value=GOOGLE_WRONG_DOMAIN_EMAIL)
 def test_join_domain_quest_blocked_for_wrong_google_domain(desktop_safari_driver):
     """A Google user on the wrong domain is refused with a "Switch accounts" option and gets no access grant."""

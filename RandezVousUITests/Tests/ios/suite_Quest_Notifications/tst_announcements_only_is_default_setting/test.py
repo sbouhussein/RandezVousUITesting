@@ -18,6 +18,7 @@ def wait_for_setting(timeout=15):
     return None
 
 
+@pytest.mark.scenario("NOT-002")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_announcements_only_is_default_setting(rv_driver):
     """On a quest whose default notification setting is Announcements Only, a new member starts on it: notified of announcements, not of feed posts."""

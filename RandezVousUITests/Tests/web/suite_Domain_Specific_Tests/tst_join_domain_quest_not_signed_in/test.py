@@ -1,7 +1,10 @@
+import pytest
+
 from helpers.web import HomepageHelper, QuestHelper
 from helpers.web.quest_test_data import RESTRICTED_QUEST_ID
 
 
+@pytest.mark.scenario("DOM-005")
 def test_join_domain_quest_not_signed_in(desktop_safari_driver):
     """A signed-out visitor gets a Sign In modal on /find-quest and sees no quest content."""
     HomepageHelper(desktop_safari_driver).click_find_quest()

@@ -4,6 +4,7 @@ from helpers.ios import CustomQuestPage, LeaderboardHelper
 from helpers.ios.ios_test_data import TEST_EMAIL
 
 
+@pytest.mark.scenario("ACT-003")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_prompt_based_activity(rv_driver):
     quest = CustomQuestPage(rv_driver)

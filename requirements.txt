@@ -9,4 +9,5 @@ google-api-core==2.30.3
 firebase-admin==7.5.0
 Appium-Python-Client==5.3.1
 python-dotenv==1.2.1
+PyYAML==6.0.2  # scripts/scenarios.py
 urllib3<2

@@ -6,6 +6,7 @@ from helpers.ios.feed_data_helper import ORG_ID, QUEST_ID, prompt_response, uniq
 from helpers.ios.ios_test_data import TEST_EMAIL
 
 
+@pytest.mark.scenario("FEED-005")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_public_prompt_with_feed_disabled(rv_driver):
     """With the feed turned off, a Public prompt response is still recorded but no feed comment is made."""

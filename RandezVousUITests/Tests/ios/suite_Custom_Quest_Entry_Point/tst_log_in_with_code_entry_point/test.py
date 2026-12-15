@@ -4,6 +4,7 @@ from helpers.ios import CustomQuestPage, GuestJoinHelper, LoginPageHelper, Quest
 from helpers.ios.ios_test_data import GUEST_USERNAME, QUEST_ID
 
 
+@pytest.mark.scenario("ONB-005")
 @pytest.mark.cleanup(type="username", value=GUEST_USERNAME)
 def test_log_in_with_code_entry_point(rv_driver):
     QuestHelper(rv_driver).sign_out_if_signed_in()

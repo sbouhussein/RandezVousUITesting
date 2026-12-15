@@ -7,6 +7,7 @@ USERNAME = "OmarTesting"
 STARTING, AFTER_QUEST = 25, 375  # 25 starting points, then +100 for the quest's one activity and +250 completion bonus
 
 
+@pytest.mark.scenario("LB-001", "LB-002")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_leaderboard_points(desktop_safari_driver):
     """Joining a quest gives its starting points; finishing the one-activity quest adds the activity and the completion bonus."""

@@ -1,7 +1,10 @@
+import pytest
+
 from helpers.web import HomepageHelper, QuestHelper
 from helpers.web.quest_test_data import OPEN_QUEST_ID
 
 
+@pytest.mark.scenario("ONB-005")
 def test_enter_code_not_signed_in(desktop_safari_driver):
     """A signed-out visitor who enters a normal quest's code is asked to sign in and sees no quest content."""
     HomepageHelper(desktop_safari_driver).click_find_quest()

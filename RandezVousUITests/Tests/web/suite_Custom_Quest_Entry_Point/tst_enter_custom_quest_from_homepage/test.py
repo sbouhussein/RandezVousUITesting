@@ -6,6 +6,7 @@ from helpers.web import HomepageHelper, QuestHelper
 from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, BASE_URL, TEST_USER_EMAIL, TEST_USER_PASSWORD
 
 
+@pytest.mark.scenario("ONB-004")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_enter_custom_quest_from_homepage(desktop_safari_driver):
     desktop_safari_driver.get(BASE_URL)

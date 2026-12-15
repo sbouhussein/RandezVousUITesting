@@ -5,6 +5,7 @@ from helpers.ios.feed_data_helper import prompt_response, unique_text, utc_now, 
 from helpers.ios.ios_test_data import TEST_EMAIL
 
 
+@pytest.mark.scenario("FEED-006")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_private_prompt_stays_out_of_feed(rv_driver):
     """A Private open-prompt response is stored privately and never reaches the quest feed."""

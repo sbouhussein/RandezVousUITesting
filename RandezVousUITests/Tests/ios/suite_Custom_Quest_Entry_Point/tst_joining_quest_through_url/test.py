@@ -13,6 +13,7 @@ def open_link(driver):
     driver.execute_script("mobile: deepLink", {"url": QUEST_URL, "bundleId": RV_BUNDLE_ID})
 
 
+@pytest.mark.scenario("ONB-001", "ONB-002")
 @pytest.mark.cleanup(type="username", value=GUEST_USERNAME)
 def test_joining_quest_through_url(rv_driver):
     """The quest link joins a guest (after picking a username), then a signed-in user straight into the quest."""
