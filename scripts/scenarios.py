@@ -3,20 +3,23 @@
 
     python scripts/scenarios.py check    # fail on drift (CI runs this)
     python scripts/scenarios.py render   # rewrite COVERAGE.md and coverage.html
-    python scripts/scenarios.py open     # render, then open coverage.html (search, filter, sort)
+    python scripts/scenarios.py open     # render, then open coverage.html (search, filter, sort, Claude prompts)
     python scripts/scenarios.py new      # add a scenario (prompts; or pass --title etc.), then render
 
 Reads RandezVousUITests/scenarios.yaml and the @pytest.mark.scenario markers in every Tests/**/test.py.
 Test files are parsed, not imported, so this needs only PyYAML (no Appium, Selenium or Firebase).
+coverage.html also shows each test's latest local result, from reports/test_results.json (written by conftest.py).
 """
 import argparse
 import ast
 import json
+import os
 import re
 import subprocess
 import sys
 import webbrowser
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -26,9 +29,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS_FILE = ROOT / "RandezVousUITests" / "scenarios.yaml"
 TESTS_DIR = ROOT / "RandezVousUITests" / "Tests"
 COVERAGE_FILE = ROOT / "COVERAGE.md"
-HTML_FILE = ROOT / "coverage.html"  # gitignored; CI uploads it as a build artifact
+HTML_FILE = ROOT / "coverage.html"  # gitignored; CI publishes it to GitHub Pages
+RESULTS_FILE = ROOT / "RandezVousUITests" / "reports" / "test_results.json"  # gitignored, local runs only
 HTML_TEMPLATE = Path(__file__).resolve().parent / "coverage_template.html"
 ISSUE_TEMPLATE = "test_scenario.yml"
+ISSUE_TEMPLATE_FILE = ROOT / ".github" / "ISSUE_TEMPLATE" / ISSUE_TEMPLATE
 
 PLATFORMS = ("ios", "web", "android")
 PLATFORM_LABELS = {"ios": "iOS", "web": "Web", "android": "Android"}
@@ -43,15 +48,16 @@ DRIVER_PLATFORMS = {
     "android_chrome_driver": "android",
 }
 ICONS = {"covered": "✅", "partial": "🟡", "app_gap": "⚠️", "missing": "❌", "na": "—"}
+GAP_STATUSES = ("missing", "partial", "app_gap")
 
 
+@dataclass
 class TestRef:
-    def __init__(self, path, function, platform, marks, xfail):
-        self.path = path  # relative to ROOT
-        self.function = function
-        self.platform = platform
-        self.marks = marks  # [(scenario id, partial note or None)]
-        self.xfail = xfail
+    path: Path  # relative to ROOT
+    function: str
+    platform: "str | None"
+    marks: list  # [(scenario id, partial note or None)]
+    xfail: bool
 
     @property
     def name(self):
@@ -161,6 +167,18 @@ def load_scenarios(errors):
     return categories, scenarios
 
 
+def check_issue_template(categories, errors):
+    """The issue form's Categories dropdown lists the categories by hand; keep it in step with scenarios.yaml."""
+    if not ISSUE_TEMPLATE_FILE.exists():
+        return
+    form = yaml.safe_load(ISSUE_TEMPLATE_FILE.read_text())
+    field = next((f for f in form.get("body", []) if f.get("id") == "category"), None)
+    options = [o for o in (field or {}).get("attributes", {}).get("options", []) if not o.startswith("Other")]
+    if options != list(categories):
+        errors.append(f"{ISSUE_TEMPLATE_FILE.relative_to(ROOT)}: the Categories options should be "
+                      f"{', '.join(categories)} (in that order) plus 'Other', like scenarios.yaml")
+
+
 def link_tests(scenarios, tests, errors):
     """{scenario id: {platform: [(TestRef, partial note)]}}"""
     by_id = {s["id"]: s for s in scenarios}
@@ -197,16 +215,12 @@ def _cell(text):
 
 
 def _test_link(ref, partial):
-    note = []
-    if partial:
-        note.append(f"partial: {partial}")
-    if ref.xfail:
-        note.append("xfail: app gap")
-    suffix = f" ({_cell('; '.join(note))})" if note else ""
+    note = "; ".join(n for n in (partial and f"partial: {partial}", ref.xfail and "xfail: app gap") if n)
+    suffix = f" ({_cell(note)})" if note else ""
     return f"[{ref.name}]({ref.path.as_posix()}){suffix}"
 
 
-def render(categories, scenarios, links):
+def render_markdown(categories, scenarios, links, statuses):
     lines = [
         "# Test scenario coverage",
         "",
@@ -224,11 +238,8 @@ def render(categories, scenarios, links):
         "| Platform | Scenarios | Covered | Partial | App gap | Not covered |",
         "|---|---:|---:|---:|---:|---:|",
     ]
-    statuses = statuses_for(scenarios, links)
     for p in PLATFORMS:
-        counts = defaultdict(int)
-        for sid in statuses:
-            counts[statuses[sid][p]] += 1
+        counts = Counter(st[p] for st in statuses.values())
         applicable = len(scenarios) - counts["na"]
         lines.append(f"| {PLATFORM_LABELS[p]} | {applicable} | {counts['covered']} | {counts['partial']} | "
                      f"{counts['app_gap']} | {counts['missing']} |")
@@ -251,13 +262,12 @@ def render(categories, scenarios, links):
             lines.append(f"| {s['id']} | {title} | {s['path']} | {icons} | {tests or ' '} |")
         lines.append("")
 
-    gaps = [(s, [PLATFORM_LABELS[p] for p in PLATFORMS if statuses[s["id"]][p] in ("missing", "partial", "app_gap")])
-            for s in scenarios]
-    gaps = [(s, plats) for s, plats in gaps if plats]
     lines += ["## Open gaps", "", "Scenarios with a platform that is not fully covered.", "",
               "| ID | Scenario | Platforms | Setup |", "|---|---|---|---|"]
-    for s, plats in gaps:
-        lines.append(f"| {s['id']} | {_cell(s['title'])} | {', '.join(plats)} | {_cell(s.get('setup', ''))} |")
+    for s in scenarios:
+        plats = [PLATFORM_LABELS[p] for p in PLATFORMS if statuses[s["id"]][p] in GAP_STATUSES]
+        if plats:
+            lines.append(f"| {s['id']} | {_cell(s['title'])} | {', '.join(plats)} | {_cell(s.get('setup', ''))} |")
     return "\n".join(lines) + "\n"
 
 
@@ -273,13 +283,16 @@ def _git(*args):
 
 
 def repo_info():
-    """GitHub URL, and the branch links should point at: this one if it's on origin, else main."""
+    """GitHub URL, and the branch links should point at: a PR's branch in CI (checked out detached, so git
+    can't name it), else this one if it's on origin, else main."""
     remote = _git("remote", "get-url", "origin")
     match = re.search(r"github\.com[:/](.+?)(?:\.git)?$", remote)
     url = f"https://github.com/{match.group(1)}" if match else ""
-    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
-    if not branch or branch == "HEAD" or not _git("rev-parse", "--verify", "-q", f"origin/{branch}"):
-        branch = "main"
+    branch = os.environ.get("GITHUB_HEAD_REF")
+    if not branch:
+        branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+        if branch == "HEAD" or not _git("rev-parse", "--verify", "-q", f"origin/{branch}"):
+            branch = "main"
     return url, branch, _git("rev-parse", "--short", "HEAD") or "unknown"
 
 
@@ -293,9 +306,19 @@ def scenario_lines():
     return lines
 
 
-def render_html(categories, scenarios, links):
+def load_results():
+    """{test path relative to RandezVousUITests/::function, lowercased: latest local result}. Lowercased because
+    pytest spells paths as the disk does (tests/) and git as it was committed (Tests/)."""
+    try:
+        return {k.lower(): v for k, v in json.loads(RESULTS_FILE.read_text()).items()}
+    except (OSError, ValueError):
+        return {}
+
+
+def render_html(categories, scenarios, links, statuses):
     url, branch, commit = repo_info()
-    statuses = statuses_for(scenarios, links)
+    results = load_results()
+    suite_root = TESTS_DIR.parent.relative_to(ROOT)
     yaml_rel = SCENARIOS_FILE.relative_to(ROOT).as_posix()
     line_of = scenario_lines()
     data = {
@@ -303,15 +326,19 @@ def render_html(categories, scenarios, links):
             "branch": branch, "commit": commit, "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
             "yamlUrl": f"{url}/blob/{branch}/{yaml_rel}",
             "newIssueUrl": f"{url}/issues/new?template={ISSUE_TEMPLATE}",
+            "hasResults": bool(results),
         },
+        "platforms": PLATFORM_LABELS,
+        "gapStatuses": GAP_STATUSES,
         "categories": categories,
         "scenarios": [{
             "id": s["id"], "title": s["title"], "categories": s["categories"], "path": s["path"],
             "setup": s.get("setup", ""), "notes": s.get("notes", ""), "status": statuses[s["id"]],
             "editUrl": f"{url}/edit/{branch}/{yaml_rel}#L{line_of.get(s['id'], 1)}",
             "tests": [{
-                "platform": p, "name": r.name, "partial": partial, "xfail": r.xfail,
+                "platform": p, "name": r.name, "partial": partial, "xfail": r.xfail, "path": r.path.as_posix(),
                 "url": f"{url}/blob/{branch}/{r.path.as_posix()}",
+                "result": results.get(f"{r.path.relative_to(suite_root).as_posix()}::{r.function}".lower()),
             } for p in PLATFORMS for r, partial in links[s["id"]][p]],
         } for s in scenarios],
     }
@@ -435,6 +462,7 @@ def main():
         add_scenario(args, categories, scenarios)
         categories, scenarios = load_scenarios(errors)
         args.command = "render"
+    check_issue_template(categories, errors)
     tests = collect_tests(errors)
     links = link_tests(scenarios, tests, errors)
     if errors:
@@ -443,10 +471,11 @@ def main():
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    output = render(categories, scenarios, links)
+    statuses = statuses_for(scenarios, links)
+    output = render_markdown(categories, scenarios, links, statuses)
     if args.command in ("render", "open"):
         COVERAGE_FILE.write_text(output)
-        HTML_FILE.write_text(render_html(categories, scenarios, links))
+        HTML_FILE.write_text(render_html(categories, scenarios, links, statuses))
         print(f"Wrote {COVERAGE_FILE.name} and {HTML_FILE.name} ({len(scenarios)} scenarios, {len(tests)} tests)")
         if args.command == "open":
             webbrowser.open(HTML_FILE.as_uri())

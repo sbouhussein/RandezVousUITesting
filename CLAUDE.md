@@ -57,7 +57,7 @@ pytest -s -v --maxfail=1
 
 `pytest.ini` (in `RandezVousUITests/`) sets `testpaths = tests`, discovers files named exactly `test.py`, and always runs with `-v -s --capture=tee-sys`. `pythonpath = .` means imports in tests/helpers are rooted at `RandezVousUITests/` (e.g. `from helpers.ios.login_page_helper import LoginPageHelper`).
 
-Every test run auto-generates an HTML dashboard in `RandezVousUITests/reports/Execution_Report_<timestamp>.html` (aggregated logs, failure line/screenshot per test) — this is a `pytest_sessionfinish` hook in `conftest.py`, not `pytest-html`.
+Every test run auto-generates an HTML dashboard in `RandezVousUITests/reports/Execution_Report_<timestamp>.html` (aggregated logs, failure line/screenshot per test) — this is a `pytest_sessionfinish` hook in `conftest.py`, not `pytest-html`, and it also merges each test's result into `reports/test_results.json` for the coverage page.
 
 ## Architecture
 
@@ -146,6 +146,7 @@ Known web-suite caveats: `tst_join_domain_quest_not_signed_in` checks that a sig
 - When a feature changes, update the affected scenarios' titles/setup and add scenarios for new behavior even if the tests come later.
 - Run `python scripts/scenarios.py render`, then `python scripts/scenarios.py check`, and commit `COVERAGE.md`. CI fails the PR otherwise.
 - A "New test scenario" GitHub issue becomes a `scenarios.yaml` entry plus tests; reference the issue in the PR (`Closes #N`).
+- The coverage page (`scenarios.py open`; published from `main` to GitHub Pages) is built from `scripts/coverage_template.html`; its Claude prompts for gaps are built there too (`gapTask`, `footer`), so update them when these conventions change. Locally it also shows each test's latest result from `reports/test_results.json`, which `conftest.py`'s `_update_results_file` merges after every run; `COVERAGE.md` never includes results, so `check` stays deterministic.
 
 ## Naming conventions
 

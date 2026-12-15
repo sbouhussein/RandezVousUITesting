@@ -323,21 +323,23 @@ Notes:
 
 ## Test Scenarios and Coverage
 
-**[COVERAGE.md](COVERAGE.md)** shows every scenario we want covered, by category, with its status on iOS, Web and Android and links to the tests that cover it. For searching, filtering and sorting, use the generated page:
+**[COVERAGE.md](COVERAGE.md)** shows every scenario we want covered, by category, with its status on iOS, Web and Android and links to the tests that cover it. The **coverage page** is the searchable version: it is published from `main` to **https://sbouhussein.github.io/RandezVousUITesting/**, and you can build your own copy with
 
 ```bash
 python scripts/scenarios.py open     # writes coverage.html (gitignored) and opens it
 ```
 
-Filter by category, path, platform and status, search across IDs, titles, setup and test names, sort any column, and click a row for its setup, tests and an **Edit in scenarios.yaml** link (GitHub's web editor, which opens a PR). Filters are kept in the URL, so a view like "Android gaps" can be bookmarked. CI attaches the same page to every run as the `coverage-page` artifact.
+- **Filter, search and sort**: by category, path, platform, status and last run; filters live in the URL, so a view like "Android gaps" can be bookmarked. Click a row for its setup, tests and an **Edit in scenarios.yaml** link (GitHub's web editor, which opens a PR).
+- **Close gaps with Claude**: for each platform with a gap (not covered, partial or xfail), the expanded row has **Copy prompt** (paste into a Claude Code session). **Copy prompt for N gaps** in the toolbar does the same for every gap in the filtered rows. Prompts name the scenario, its setup, the tests to start from, where the new test goes and the `render`/`check` steps.
+- **Last run** (local copy only): every pytest run merges each test's result into `RandezVousUITests/reports/test_results.json` (gitignored), and the page marks covered scenarios whose test last failed (red dot) or skipped (amber dot), and shows each test's result and skip reason. The published page has no results, since CI runs no UI tests.
 
-To add a scenario from the terminal, run `python scripts/scenarios.py new`: it asks for the title, categories, path, platforms and setup, assigns the next free ID, files it next to its category's scenarios and re-renders. Agents can pass everything as flags (`--title`, `--category` (repeatable), `--path`, `--platforms ios,web`, `--setup`, `--notes`).
+Working with scenarios:
 
 - **`RandezVousUITests/scenarios.yaml`** is the list of scenarios (ID, title, categories, happy/unhappy path, platforms, data setup). It replaces the Google Sheet.
+- **Add one** with `python scripts/scenarios.py new`: it asks for the title, categories, path, platforms and setup, assigns the next free ID, files it with its category and re-renders. Agents can pass everything as flags (`--title`, `--category` (repeatable), `--path`, `--platforms ios,web`, `--setup`, `--notes`). Or open a GitHub issue with the **New test scenario** form; whoever automates it adds the entry and tests and closes the issue from that PR.
 - **Tests link to scenarios** with `@pytest.mark.scenario("ONB-004")` (several IDs allowed; `partial="why"` for partial coverage). The platform comes from the driver fixture.
 - **`COVERAGE.md` is generated**: run `python scripts/scenarios.py render` after changing either, and commit the result.
-- **CI** (`.github/workflows/scenario-coverage.yml`) runs `python scripts/scenarios.py check` on every pull request and push to `main`. It fails if a test has no scenario, names an unknown one, covers a platform its scenario doesn't list, or if `COVERAGE.md` is stale. It runs no UI tests.
-- **To propose a scenario**, open a GitHub issue with the **New test scenario** form. Whoever automates it adds the YAML entry and tests and closes the issue from that PR.
+- **CI** (`.github/workflows/scenario-coverage.yml`) runs `python scripts/scenarios.py check` on every pull request and push to `main`. It fails if a test has no scenario, names an unknown one, covers a platform its scenario doesn't list, or if `COVERAGE.md` is stale. Pull requests get the page as the `coverage-page` artifact; `main` publishes it to GitHub Pages (one-time setup: Settings → Pages → Source: **GitHub Actions**).
 
 ---
 

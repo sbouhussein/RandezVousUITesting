@@ -1,4 +1,5 @@
-# Keeps RandezVousUITests/scenarios.yaml, the tests' @pytest.mark.scenario markers and COVERAGE.md in step.
+# Keeps RandezVousUITests/scenarios.yaml, the tests' @pytest.mark.scenario markers and COVERAGE.md in step, and
+# publishes the coverage page (coverage.html) to GitHub Pages from main.
 # Runs no UI tests (no simulator, emulator or browser): it only parses files, so it takes seconds.
 name: Scenario coverage
 
@@ -6,6 +7,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   check:
@@ -17,12 +19,37 @@ jobs:
           python-version: "3.12"
       - run: pip install PyYAML==6.0.2
       - run: python scripts/scenarios.py check
-      # The interactive coverage page (search, filters, sorting), downloadable from the run's Summary page.
       - run: python scripts/scenarios.py render
         if: always()
+      # Pull requests: the page for this PR's scenarios, downloadable from the run's Summary page.
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'pull_request'
         with:
           name: coverage-page
           path: coverage.html
           if-no-files-found: ignore
+      # main: the site the deploy job publishes.
+      - if: github.ref == 'refs/heads/main'
+        run: mkdir site && cp coverage.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  deploy:
+    # Needs Settings → Pages → Source: "GitHub Actions" (once per repo).
+    if: github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

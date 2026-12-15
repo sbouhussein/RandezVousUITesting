@@ -7,7 +7,8 @@ body:
     attributes:
       value: >-
         Describe the behavior to cover. An engineer or agent adds it to `RandezVousUITests/scenarios.yaml`
-        with an ID, writes the tests, and closes this issue from that PR. Current coverage: `COVERAGE.md`.
+        with an ID, writes the tests, and closes this issue from that PR. Current coverage and gaps:
+        https://sbouhussein.github.io/RandezVousUITesting/ (or `COVERAGE.md`).
   - type: input
     id: title
     attributes:

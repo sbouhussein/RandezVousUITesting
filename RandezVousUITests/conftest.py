@@ -1,4 +1,5 @@
 import datetime
+import json
 import os
 import re
 import shutil
@@ -609,6 +610,8 @@ def pytest_runtest_makereport(item, call):
 
     test_entry = _compiled_test_results[nodeid]
     test_entry["duration"] += report.duration
+    if report.when == "call" or not report.passed:  # an interrupted test never gets here
+        test_entry["finished"] = True
 
     if report.capstdout:
         phase_header = f"--- [{report.when.upper()} PHASE] ---\n"
@@ -616,6 +619,11 @@ def pytest_runtest_makereport(item, call):
 
     if report.skipped and test_entry["status"] == "PASSED":
         test_entry["status"] = "SKIPPED"
+        test_entry["xfail"] = hasattr(report, "wasxfail")
+        if isinstance(report.longrepr, tuple):  # (file, line, "Skipped: reason")
+            test_entry["skip_reason"] = str(report.longrepr[2]).removeprefix("Skipped: ")
+        elif test_entry["xfail"]:
+            test_entry["skip_reason"] = report.wasxfail
 
     if report.failed:
         test_entry["status"] = "FAILED"
@@ -1070,8 +1078,35 @@ def pytest_sessionfinish(session, exitstatus):
         f.write(html_layout)
 
     _prune_old_reports(reports_dir, REPORT_RETENTION_COUNT)
+    _update_results_file(reports_dir, git_branch, git_commit)
 
     print(f"\nDashboard Summary Generated At: {report_path}")
+
+
+def _update_results_file(reports_dir, branch, commit):
+    """Merges this run into reports/test_results.json, the latest result per test function, which
+    scripts/scenarios.py shows on the coverage page. Parametrized cases fold into their function, worst case wins."""
+    rank = ("failed", "skipped", "xfailed", "passed")
+    run_at = datetime.datetime.now().isoformat(timespec="minutes")
+    this_run = {}
+    for nodeid, data in _compiled_test_results.items():
+        if not data.get("finished"):
+            continue
+        status = "xfailed" if data["status"] == "SKIPPED" and data.get("xfail") else data["status"].lower()
+        key = nodeid.split("[")[0]
+        if key not in this_run or rank.index(status) < rank.index(this_run[key]["status"]):
+            this_run[key] = {"status": status, "reason": data.get("skip_reason", ""), "at": run_at,
+                             "branch": branch, "commit": commit}
+    path = Path(reports_dir) / "test_results.json"
+    try:
+        results = json.loads(path.read_text())
+    except (OSError, ValueError):
+        results = {}
+    results.update(this_run)
+    # Atomic replace: a run finishing at the same time, or a crash mid-write, can't leave a truncated file.
+    tmp = path.with_name(f".{path.name}.{os.getpid()}")
+    tmp.write_text(json.dumps(results, indent=1, sort_keys=True))
+    os.replace(tmp, path)
 
 
 @pytest.fixture(scope="session")
