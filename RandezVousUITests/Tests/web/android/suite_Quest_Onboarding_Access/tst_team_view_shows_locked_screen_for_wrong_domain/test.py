@@ -7,6 +7,7 @@ from helpers.web.quest_test_data import (
 )
 
 
+@pytest.mark.scenario("DOM-001")
 @pytest.mark.cleanup(type="email", value=WRONG_DOMAIN_EMAIL)
 def test_team_view_shows_locked_screen_for_wrong_domain(desktop_safari_driver):
     """TeamView shows a locked-quest screen for a wrong-domain user."""

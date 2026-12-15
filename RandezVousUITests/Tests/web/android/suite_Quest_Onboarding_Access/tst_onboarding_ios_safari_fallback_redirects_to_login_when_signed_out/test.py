@@ -1,8 +1,11 @@
+import pytest
+
 from helpers.ios import DeviceHelper
 from helpers.web import OnboardingPageHelper
 from helpers.web.quest_test_data import BASE_URL, RESTRICTED_QUEST_ID, fallback_goto, onboarding_url, quest_path
 
 
+@pytest.mark.scenario("ONB-002")
 def test_onboarding_ios_safari_fallback_redirects_to_login_when_signed_out(safari_driver):
     """iOS only navigates to the fallback after a 1500ms no-blur timeout, so it needs real Safari and the RV app not installed."""
     driver = safari_driver

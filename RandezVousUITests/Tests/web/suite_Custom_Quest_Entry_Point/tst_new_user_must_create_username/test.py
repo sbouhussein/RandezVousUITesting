@@ -14,6 +14,7 @@ def new_account():
     delete_user_by_email(EMAIL)
 
 
+@pytest.mark.scenario("ONB-006")
 def test_new_user_must_create_username(desktop_safari_driver, new_account):
     """An account with no username is asked to create one before it can use quests."""
     nav = HomepageHelper(desktop_safari_driver)

@@ -1,8 +1,11 @@
+import pytest
+
 from helpers.common.access_data_helper import has_quest_grant
 from helpers.ios import AccessHelper
 from helpers.web.quest_test_data import RESTRICTED_QUEST_ID
 
 
+@pytest.mark.scenario("DOM-001", "DOM-004")
 def test_join_domain_quest_blocked_for_wrong_google_domain(rv_driver, wrong_domain_user):
     """An account whose Google provider is on another domain is told the quest needs the allowed domain, is offered Switch Account, and never joins."""
     email, password = wrong_domain_user

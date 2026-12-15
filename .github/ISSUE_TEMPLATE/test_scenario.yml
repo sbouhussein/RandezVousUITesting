@@ -1,0 +1,76 @@
+name: New test scenario
+description: Propose a UI test scenario to add to scenarios.yaml and automate
+title: "[Scenario] "
+labels: ["test-scenario"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Describe the behavior to cover. An engineer or agent adds it to `RandezVousUITests/scenarios.yaml`
+        with an ID, writes the tests, and closes this issue from that PR. Current coverage and gaps:
+        https://sbouhussein.github.io/RandezVousUITesting/ (or `COVERAGE.md`).
+  - type: input
+    id: title
+    attributes:
+      label: Scenario
+      description: One line, phrased as the expected behavior
+      placeholder: Join quest blocked if the user has an org-wide ban
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Categories
+      description: The first one picked is where it's listed
+      multiple: true
+      options:
+        - Onboarding
+        - Domain Access
+        - Bans
+        - Activity Completion
+        - Quest Completion
+        - Feed
+        - Leaderboard
+        - Notifications
+        - Teams
+        - Other (say which in the notes)
+    validations:
+      required: true
+  - type: dropdown
+    id: path
+    attributes:
+      label: Path
+      options:
+        - Happy path
+        - Unhappy path
+    validations:
+      required: true
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Platforms where it should be covered
+      options:
+        - label: iOS
+        - label: Web
+        - label: Android
+  - type: textarea
+    id: setup
+    attributes:
+      label: Data setup
+      description: Quest type, accounts, bans or settings the test needs
+      placeholder: Use a generic quest. Ban the existing uid org-wide.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected result
+      placeholder: |
+        1. Sign in as the banned user
+        2. Enter the quest code
+        Expected: the ban reason is shown and no questGrants doc is written
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Related feature PR, known app gaps, priority

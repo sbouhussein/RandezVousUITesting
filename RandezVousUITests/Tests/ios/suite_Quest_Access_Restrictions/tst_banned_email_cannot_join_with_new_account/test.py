@@ -1,3 +1,5 @@
+import pytest
+
 from helpers.common.access_data_helper import has_quest_grant
 from helpers.ios import AccessHelper
 from helpers.ios.ios_test_data import QUEST_ID, TEST_EMAIL
@@ -5,6 +7,7 @@ from helpers.ios.ios_test_data import QUEST_ID, TEST_EMAIL
 REASON = "Automated test restriction: banned under another uid"
 
 
+@pytest.mark.scenario("BAN-006")
 def test_banned_email_cannot_join_with_new_account(rv_driver, restrict):
     """A ban recorded under a different uid still blocks an account with the same email (re-registration)."""
     restrict(TEST_EMAIL, level="quest", qid=QUEST_ID, doc_id="qa-ios-previous-account-uid", reason=REASON)

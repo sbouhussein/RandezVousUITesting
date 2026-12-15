@@ -4,6 +4,7 @@ from helpers.web import HomepageHelper, QuestHelper
 from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, ACTIVITY_QUEST_LOCATION, BASE_URL, TEST_USER_EMAIL
 
 
+@pytest.mark.scenario("CMP-001")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_complete_quest(desktop_safari_driver):
     desktop_safari_driver.get(BASE_URL)

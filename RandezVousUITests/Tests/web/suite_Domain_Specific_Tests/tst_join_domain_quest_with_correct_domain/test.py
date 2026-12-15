@@ -6,6 +6,7 @@ from helpers.web import AccessControlHelper, GoogleIdentityHelper, OnboardingPag
 from helpers.web.quest_test_data import GOOGLE_DOMAIN_EMAIL, RESTRICTED_QUEST_ID, onboarding_url, quest_path
 
 
+@pytest.mark.scenario("DOM-003", partial="fabricated Google-provider account; consent screen not driven")
 @pytest.mark.cleanup(type="email", value=GOOGLE_DOMAIN_EMAIL)
 def test_join_domain_quest_with_correct_domain(desktop_safari_driver):
     """A Google user on the allowed domain joins the restricted quest (fabricated QA account; real consent screens aren't covered)."""

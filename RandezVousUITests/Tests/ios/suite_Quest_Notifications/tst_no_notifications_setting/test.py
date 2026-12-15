@@ -6,6 +6,7 @@ from helpers.ios.ios_test_data import QUEST_ID, TEST_EMAIL
 from helpers.web.quest_test_data import ORG_ID
 
 
+@pytest.mark.scenario("NOT-004")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_no_notifications_setting(rv_driver):
     """With No Notifications, neither an announcement nor a feed post reaches the lock screen."""

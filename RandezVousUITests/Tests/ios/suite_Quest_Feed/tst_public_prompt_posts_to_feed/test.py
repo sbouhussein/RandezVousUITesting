@@ -5,6 +5,7 @@ from helpers.ios.feed_data_helper import PROMPT_ACTIVITY_KEY, prompt_response, u
 from helpers.ios.ios_test_data import TEST_EMAIL
 
 
+@pytest.mark.scenario("FEED-004")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_public_prompt_posts_to_feed(rv_driver):
     """A Public open-prompt response becomes a comment in the quest feed and is stored as a public response."""

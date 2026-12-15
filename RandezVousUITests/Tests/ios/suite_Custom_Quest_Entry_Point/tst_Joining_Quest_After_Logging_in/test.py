@@ -4,6 +4,7 @@ from helpers.ios import CustomQuestPage, LeaderboardHelper
 from helpers.ios.ios_test_data import TEST_EMAIL
 
 
+@pytest.mark.scenario("ONB-004")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_joining_quest_after_logging_in(rv_driver):
     CustomQuestPage(rv_driver).sign_in_and_join()

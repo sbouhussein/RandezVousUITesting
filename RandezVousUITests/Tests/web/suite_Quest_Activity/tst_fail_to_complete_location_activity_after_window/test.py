@@ -9,6 +9,7 @@ from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, ACTIVITY_QUEST_LOCATI
 LOCATION_ACTIVITY_ID = 1004
 
 
+@pytest.mark.scenario("ACT-009")
 @pytest.mark.usefixtures("fresh_web_backend")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_fail_to_complete_location_activity_after_window(desktop_safari_driver):

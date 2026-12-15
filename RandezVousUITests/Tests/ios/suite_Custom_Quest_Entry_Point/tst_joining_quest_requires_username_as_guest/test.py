@@ -4,6 +4,7 @@ from helpers.ios import GuestJoinHelper
 from helpers.ios.ios_test_data import GUEST_USERNAME
 
 
+@pytest.mark.scenario("ONB-006")
 @pytest.mark.cleanup(type="username", value=GUEST_USERNAME)
 def test_joining_quest_requires_username_as_guest(rv_driver):
     """A guest with no saved username can't join a custom quest without choosing one first."""

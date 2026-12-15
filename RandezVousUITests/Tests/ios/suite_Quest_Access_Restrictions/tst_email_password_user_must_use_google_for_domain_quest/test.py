@@ -1,9 +1,14 @@
+import pytest
+
 from helpers.common.access_data_helper import has_quest_grant
 from helpers.ios import AccessHelper
 from helpers.ios.ios_test_data import OTHER_EMAIL, OTHER_PASSWORD, TEST_EMAIL, TEST_PASSWORD
 from helpers.web.quest_test_data import RESTRICTED_QUEST_ID
 
 
+@pytest.mark.scenario("DOM-002")
+@pytest.mark.scenario("DOM-001", partial="email/password account only")
+@pytest.mark.scenario("DOM-004", partial="checks Switch Account is offered; the switch is not driven")
 def test_email_password_user_must_use_google_for_domain_quest(rv_driver):
     """Email/password accounts can't join a domain-restricted quest, even with an email on the allowed domain
     (spoofed org email): access needs a Google sign-in, which Switch Account starts (not driven)."""

@@ -9,6 +9,7 @@ from helpers.web.quest_test_data import BASE_URL, OPEN_QUEST_ID, ORG_ID, TEST_US
 HONOR_ACTIVITY_ID = 1000  # the open quest's only activity
 
 
+@pytest.mark.scenario("ACT-009")
 @pytest.mark.usefixtures("fresh_web_backend")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_fail_to_complete_activity_before_start_time(desktop_safari_driver):

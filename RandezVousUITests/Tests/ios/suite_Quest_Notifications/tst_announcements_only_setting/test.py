@@ -6,6 +6,7 @@ from helpers.ios.ios_test_data import QUEST_ID, TEST_EMAIL
 from helpers.web.quest_test_data import ORG_ID
 
 
+@pytest.mark.scenario("NOT-001")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_announcements_only_setting(rv_driver):
     """With Announcements Only, an announcement reaches the lock screen with the right message, and a feed post doesn't."""

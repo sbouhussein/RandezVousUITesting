@@ -1,8 +1,11 @@
+import pytest
+
 from helpers.common.access_data_helper import has_quest_grant
 from helpers.web import HomepageHelper, QuestHelper
 from helpers.web.quest_test_data import GOOGLE_DOMAIN_EMAIL, ORG_ID, RESTRICTED_QUEST_ID
 
 
+@pytest.mark.scenario("BAN-007")
 def test_banned_signed_out_visitor_must_sign_in_for_domain_quest(desktop_safari_driver, banned_user):
     """With a ban on file, a signed-out visitor is still stopped at sign-in and gets no quest content or grant."""
     banned_user(GOOGLE_DOMAIN_EMAIL, ORG_ID, RESTRICTED_QUEST_ID)

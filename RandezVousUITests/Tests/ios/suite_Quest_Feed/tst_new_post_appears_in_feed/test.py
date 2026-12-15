@@ -5,6 +5,7 @@ from helpers.ios.feed_data_helper import unique_text, utc_now, wait_for_feed_pos
 from helpers.ios.ios_test_data import TEST_EMAIL, TEST_USERNAME
 
 
+@pytest.mark.scenario("FEED-007")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_new_post_appears_in_feed(rv_driver):
     """A message from the New post button appears under the user's name and is stored as a free-form comment."""

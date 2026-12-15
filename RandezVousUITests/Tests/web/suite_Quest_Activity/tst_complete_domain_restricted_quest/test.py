@@ -11,6 +11,7 @@ from helpers.web.quest_test_data import (
 DOMAIN_POLICY = {"type": "google_hd", "allowedDomains": ["randezvous.com"]}
 
 
+@pytest.mark.scenario("CMP-003")
 @pytest.mark.usefixtures("fresh_web_backend")
 @pytest.mark.cleanup(type="email", value=GOOGLE_DOMAIN_EMAIL)
 def test_complete_domain_restricted_quest(desktop_safari_driver):

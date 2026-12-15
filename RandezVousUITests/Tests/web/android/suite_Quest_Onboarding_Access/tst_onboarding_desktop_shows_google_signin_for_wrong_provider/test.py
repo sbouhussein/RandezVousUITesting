@@ -4,6 +4,7 @@ from helpers.web import AccessControlHelper, HomepageHelper, OnboardingPageHelpe
 from helpers.web.quest_test_data import RESTRICTED_QUEST_ID, TEST_USER_EMAIL, onboarding_url
 
 
+@pytest.mark.scenario("DOM-002", "DOM-004")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_onboarding_desktop_shows_google_signin_for_wrong_provider(desktop_safari_driver):
     """An email/password account on a domain-restricted quest gets "Sign in with Google", not "Switch accounts"."""

@@ -57,7 +57,7 @@ pytest -s -v --maxfail=1
 
 `pytest.ini` (in `RandezVousUITests/`) sets `testpaths = tests`, discovers files named exactly `test.py`, and always runs with `-v -s --capture=tee-sys`. `pythonpath = .` means imports in tests/helpers are rooted at `RandezVousUITests/` (e.g. `from helpers.ios.login_page_helper import LoginPageHelper`).
 
-Every test run auto-generates an HTML dashboard in `RandezVousUITests/reports/Execution_Report_<timestamp>.html` (aggregated logs, failure line/screenshot per test) — this is a `pytest_sessionfinish` hook in `conftest.py`, not `pytest-html`.
+Every test run auto-generates an HTML dashboard in `RandezVousUITests/reports/Execution_Report_<timestamp>.html` (aggregated logs, failure line/screenshot per test) — this is a `pytest_sessionfinish` hook in `conftest.py`, not `pytest-html`, and it also merges each test's result into `reports/test_results.json` for the coverage page.
 
 ## Architecture
 
@@ -137,6 +137,16 @@ Known web-suite caveats: `tst_join_domain_quest_not_signed_in` checks that a sig
 - **Defaults**: a quest's default is its `defaultNotificationSetting` (1 or 2, admin Settings tab); iOS applies it when a member joins and falls back to All Notifications when unset. The iOS default test sets it to 1 with `edited_quest` and expects Announcements Only. rvsite never writes a subscriber doc on join, so a new web member sees None whatever the quest default (`web/.../tst_announcements_only_is_default_setting`, `xfail(strict=True)`).
 - **Another expected failure**: rvsite's leaderboard has no completion-time tie-break (`tst_leaderboard_order_by_completion_date`: Firestore returns equal scores in descending uid order, so the test makes the smaller uid finish first).
 - **rvsite after a pull**: run `npm install` in rvsite when Vite fails with "Cannot find module" (a pull added `qrcode`).
+
+## Scenarios and coverage (keep in step on every test change)
+
+`RandezVousUITests/scenarios.yaml` is the scenario list (the old Google Sheet); `COVERAGE.md` is generated from it and the tests. When adding, renaming, removing or changing what a test checks:
+- Give each test function `@pytest.mark.scenario("<ID>", ...)` for every scenario it covers; add `partial="<what's missing>"` when it covers only part. Platform is derived from the driver fixture (`rv_driver*`/`safari_driver` → ios, `desktop_safari_driver`/`mobile_chrome_driver` → web, `android_chrome_driver` → android); pass `platform=` only if a test uses none of them.
+- If no scenario fits, add one with `python scripts/scenarios.py new --title ... --category ... --path happy|unhappy --platforms ios,web --setup ...` (assigns the next ID, files it with its category, validates and re-renders), or by hand in `scenarios.yaml`: next free ID in its prefix (IDs are never reused), a `categories:` entry from the list at the top, `path`, `platforms` (where it *should* be covered) and `setup`. A scenario with no tests yet is fine: it shows as a gap.
+- When a feature changes, update the affected scenarios' titles/setup and add scenarios for new behavior even if the tests come later.
+- Run `python scripts/scenarios.py render`, then `python scripts/scenarios.py check`, and commit `COVERAGE.md`. CI fails the PR otherwise.
+- A "New test scenario" GitHub issue becomes a `scenarios.yaml` entry plus tests; reference the issue in the PR (`Closes #N`).
+- The coverage page (`scenarios.py open`; published from `main` to GitHub Pages) is built from `scripts/coverage_template.html`; its Claude prompts for gaps are built there too (`gapTask`, `footer`), so update them when these conventions change. Locally it also shows each test's latest result from `reports/test_results.json`, which `conftest.py`'s `_update_results_file` merges after every run; `COVERAGE.md` never includes results, so `check` stays deterministic.
 
 ## Naming conventions
 

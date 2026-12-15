@@ -6,6 +6,7 @@ from helpers.web import NotificationSettingHelper
 from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, ORG_ID, TEST_USER_EMAIL
 
 
+@pytest.mark.scenario("NOT-004")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_no_notifications_setting(desktop_safari_driver):
     """With None, the user is selected for neither an announcement nor a feed post."""

@@ -8,6 +8,7 @@ from helpers.web.quest_test_data import EXPIRED_QUEST_ID, ORG_ID, TEST_USER_EMAI
 FINISHED = {"honor challenge:1000": f"{EXPIRED_QUEST_ID}-1000", "prompt challenge:1002": f"{EXPIRED_QUEST_ID}-1002"}
 
 
+@pytest.mark.scenario("CMP-004")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_complete_expired_quest(desktop_safari_driver):
     """A user who finished every activity before the quest ended can still complete the quest afterwards."""

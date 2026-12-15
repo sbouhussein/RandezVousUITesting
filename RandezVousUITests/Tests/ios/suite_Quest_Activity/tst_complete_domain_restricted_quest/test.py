@@ -1,3 +1,5 @@
+import pytest
+
 from helpers.common.access_data_helper import edited_quest
 from helpers.ios import CustomQuestPage, DeviceHelper, LeaderboardHelper
 from helpers.ios.ios_test_data import GOOGLE_DOMAIN_USERNAME
@@ -6,6 +8,7 @@ from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, ACTIVITY_QUEST_LOCATI
 DOMAIN_POLICY = {"type": "google_hd", "allowedDomains": ["randezvous.com"]}
 
 
+@pytest.mark.scenario("CMP-003")
 def test_complete_domain_restricted_quest(rv_driver, domain_user):
     """An account on the allowed domain joins a domain-restricted quest with every activity type and completes it."""
     email, password = domain_user

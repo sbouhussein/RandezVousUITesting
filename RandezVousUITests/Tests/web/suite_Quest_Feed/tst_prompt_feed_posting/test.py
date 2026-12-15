@@ -15,6 +15,7 @@ CASES = [  # (name, shared publicly, feed enabled, a feed comment is expected)
 ]
 
 
+@pytest.mark.scenario("FEED-004", "FEED-005", "FEED-006")
 @pytest.mark.parametrize("name,public,feed_on,expects_post", CASES, ids=[c[0] for c in CASES])
 @pytest.mark.usefixtures("fresh_web_backend")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)

@@ -6,6 +6,7 @@ from helpers.web import NotificationSettingHelper
 from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, ORG_ID, TEST_USER_EMAIL
 
 
+@pytest.mark.scenario("NOT-001")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_announcements_only_notifications_setting(desktop_safari_driver):
     """With Announcements only, the user is selected for an announcement but not for a feed post."""

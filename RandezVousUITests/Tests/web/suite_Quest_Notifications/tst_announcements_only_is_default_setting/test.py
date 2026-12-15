@@ -6,6 +6,7 @@ from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, BASE_URL, ORG_ID, TES
 
 
 # gap: web join never writes a subscriber doc, so the quest default is ignored (iOS applies it)
+@pytest.mark.scenario("NOT-002")
 @pytest.mark.xfail(strict=True, reason="Application gap: rvsite doesn't apply a quest's default notification setting; a new web member sees None")
 @pytest.mark.usefixtures("fresh_web_backend")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test scenario coverage</title>
+<!-- Template for scripts/scenarios.py: it replaces the DATA placeholder and writes coverage.html. -->
+<!-- Raleway, the font rvsite self-hosts via @fontsource; this standalone page loads it from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@400..800&display=swap">
+<style>
+  /* Colours from rvsite's design tokens (src/index.css), kept quiet: warm neutrals with sage green as the one accent. */
+  :root {
+    --bg: #fbf9f4; --panel: #ffffff; --panel-alt: #f7f5ef; --border: #ebe6da; --text: #333333; --muted: #6b6b6b;
+    --accent: #3a7a3e; --brand: #507d50; --brand-hover: #385c38; --on-accent: #ffffff;
+    --toast: #1d3a2c; --on-toast: #fdf6e2; --row-hover: #f6f8f4; --chip: #eef2ec; --chip-text: #4a5d48;
+    --shadow: 0 1px 2px rgb(0 0 0 / 4%);
+    --covered: #4a8a4c; --partial: #b7791f; --app_gap: #c05621; --missing: #b5485e; --na: #b3ad9f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17160f; --panel: #1e1e1e; --panel-alt: #22211c; --border: #36322a; --text: #f5f3ec; --muted: #a8a49c;
+      --accent: #93cf8e; --brand: #4a8a4c; --brand-hover: #3a7a3e; --on-accent: #ffffff;
+      --toast: #2b3e2a; --on-toast: #f5f3ec; --row-hover: #23261f; --chip: #2a2c25; --chip-text: #c8d6c5;
+      --shadow: none;
+      --covered: #93cf8e; --partial: #fcd34d; --app_gap: #f6ad55; --missing: #e8899b; --na: #5c5850;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Raleway Variable", Raleway, ui-sans-serif, system-ui, sans-serif;
+         font-variant-numeric: lining-nums tabular-nums; background: var(--bg); color: var(--text); }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+  header { padding: 20px 28px 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; }
+  h1 .brand { color: var(--accent); margin-right: 8px; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  a:hover { text-decoration: underline; }
+  .button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+            border: 1px solid var(--brand); background: var(--brand); color: var(--on-accent);
+            font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; transition: background .15s; }
+  .button:hover { text-decoration: none; background: var(--brand-hover); border-color: var(--brand-hover); }
+  .button.secondary { background: var(--panel); color: var(--text); border-color: var(--border); }
+  .button.secondary:hover { background: var(--panel-alt); }
+  .button.small { padding: 2px 10px; font-size: 12px; }
+
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; padding: 20px 28px 4px; }
+  .tile { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); }
+  .tile h2 { margin: 0 0 8px; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+  .tile h2 span { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--border); margin-bottom: 10px; }
+  .bar div { height: 100%; }
+  .counts { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; }
+  .counts button { all: unset; cursor: pointer; color: var(--muted); }
+  .counts button:hover { color: var(--text); text-decoration: underline; }
+  .counts b { color: var(--text); }
+
+  .controls { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--border);
+              padding: 12px 28px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .controls input[type=search] { width: 280px; }
+  .controls input[type=search], .controls select { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px;
+              border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+  .controls input[type=checkbox] { accent-color: var(--brand); }
+  .controls label { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .controls .count { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .controls button.link { all: unset; cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
+
+  main { padding: 4px 28px 40px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel);
+          border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 10px 10px 8px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
+  th.sorted { color: var(--text); }
+  th.sorted::after { content: " ▲"; font-size: 9px; }
+  th.sorted.desc::after { content: " ▼"; }
+  th.center, td.center { text-align: center; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--row-hover); }
+  tr.group td { background: var(--panel-alt); font-weight: 700; padding: 8px 10px; }
+  tr.group td span { color: var(--muted); font-weight: 500; margin-left: 8px; font-size: 12px; }
+  .id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: nowrap; color: var(--muted); }
+  .chip { display: inline-block; background: var(--chip); border-radius: 999px; padding: 0 8px; font-size: 11px; font-weight: 500;
+          color: var(--chip-text); margin: 0 4px 2px 0; white-space: nowrap; }
+  .status { display: inline-block; min-width: 22px; font-weight: 700; }
+  .s-covered { color: var(--covered); } .s-partial { color: var(--partial); } .s-app_gap { color: var(--app_gap); }
+  .s-missing { color: var(--missing); } .s-na { color: var(--na); font-weight: 400; }
+  tr.detail td { background: var(--panel-alt); padding: 14px 18px 16px 42px; }
+  .detail dl { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; margin: 0 0 12px; }
+  .detail dt { color: var(--muted); font-size: 12px; font-weight: 600; padding-top: 1px; }
+  .detail dd { margin: 0; }
+  .detail ul { margin: 0; padding-left: 16px; }
+  .detail .note { color: var(--muted); font-size: 12px; }
+  .detail .actions { display: flex; gap: 8px; }
+  .prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+  .prompt .label { color: var(--muted); font-size: 12px; margin-right: 2px; }
+  .gap-hint { display: inline-block; margin-left: 6px; font-size: 11px; color: var(--muted); }
+  .legend { color: var(--muted); font-size: 12px; padding: 10px 28px 10px; }
+  .legend span { margin-right: 14px; }
+  .empty { padding: 30px; text-align: center; color: var(--muted); }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+           background: var(--toast); color: var(--on-toast); padding: 8px 16px; border-radius: 999px; font-weight: 600;
+           font-size: 13px; box-shadow: var(--shadow); transition: opacity .2s, transform .2s; z-index: 5; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .run { font-size: 9px; vertical-align: super; margin-left: 1px; }
+  .r-failed { color: var(--missing); } .r-skipped { color: var(--partial); }
+  .result { font-size: 11px; margin-left: 6px; color: var(--muted); }
+  .result b { font-weight: 600; }
+  .tile .runline { margin-top: 6px; color: var(--muted); }
+  .controls .button { margin-left: 4px; }
+  .controls .button[disabled] { opacity: .45; cursor: default; }
+  @media (prefers-reduced-motion: reduce) { .button, .toast { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="brand">RandezVous</span>Test scenario coverage</h1>
+  <span class="meta" id="meta"></span>
+  <span class="spacer"></span>
+  <a class="button secondary" id="yaml-link" target="_blank" rel="noopener">scenarios.yaml</a>
+  <a class="button" id="new-link" target="_blank" rel="noopener">+ New scenario</a>
+</header>
+<section class="summary" id="summary"></section>
+<div class="legend" id="legend"></div>
+<div class="controls">
+  <input type="search" id="q" placeholder="Search ID, scenario, setup or test name" autocomplete="off">
+  <select id="category"><option value="">All categories</option></select>
+  <select id="path"><option value="">Happy + unhappy</option><option value="happy">Happy path</option><option value="unhappy">Unhappy path</option></select>
+  <select id="platform"><option value="">Any platform</option></select>
+  <select id="status"><option value="">Any status</option></select>
+  <select id="run" hidden><option value="">Any last run</option></select>
+  <label><input type="checkbox" id="gaps"> Gaps only</label>
+  <label><input type="checkbox" id="group" checked> Group by category</label>
+  <button class="link" id="reset">Reset</button>
+  <span class="count" id="count"></span>
+  <button class="button small" id="bulk" title="One prompt for every gap in the rows shown (the platform filter narrows it)"></button>
+</div>
+<main>
+  <table>
+    <thead><tr id="head"></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const LABEL = DATA.platforms;
+const PLATFORMS = Object.keys(LABEL);
+const GAP_STATUSES = DATA.gapStatuses;
+const STATUS = {
+  covered: { icon: "✓", label: "Covered" }, partial: { icon: "◐", label: "Partial" },
+  app_gap: { icon: "!", label: "App gap (xfail)" }, missing: { icon: "✕", label: "Not covered" },
+  na: { icon: "–", label: "Not applicable" },
+};
+const STATUS_RANK = { missing: 0, app_gap: 1, partial: 2, covered: 3, na: 4 };
+// Latest local result of a test (reports/test_results.json); "none" = has tests, none run on this machine yet.
+const RUN = { failed: "Failed", skipped: "Skipped", none: "Not run", xfailed: "Xfailed", passed: "Passed" };
+const RUN_RANK = Object.fromEntries(Object.keys(RUN).map((k, i) => [k, i]));
+const CATEGORY_ORDER = Object.keys(DATA.categories);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const idKey = (id) => { const [p, n] = id.split("-"); return [p, Number(n)]; };
+const testsOn = (s, p) => s.tests.filter((t) => t.platform === p);
+const gapPlatforms = (s) => PLATFORMS.filter((p) => (!state.platform || p === state.platform) && GAP_STATUSES.includes(s.status[p]));
+const isGap = (s) => PLATFORMS.some((p) => GAP_STATUSES.includes(s.status[p]));
+const worst = (runs) => runs.sort((a, b) => RUN_RANK[a] - RUN_RANK[b])[0];
+function runOf(s, p) {  // worst latest result of the scenario's tests on p; null if it has none
+  const tests = testsOn(s, p);
+  return tests.length ? worst(tests.map((t) => t.result?.status || "none")) : null;
+}
+const scenarioRun = (s) => worst((state.platform ? [state.platform] : PLATFORMS).map((p) => runOf(s, p)).filter(Boolean));
+
+const DEFAULTS = { q: "", category: "", path: "", platform: "", status: "", run: "", gaps: false, group: true, sort: "id", desc: false };
+const state = { ...DEFAULTS, open: new Set() };
+
+// ---- header, summary, legend ----
+$("meta").textContent = `${DATA.meta.branch} @ ${DATA.meta.commit} · generated ${DATA.meta.generated}` +
+  (DATA.meta.hasResults ? " · with your latest local test results" : "");
+$("yaml-link").href = DATA.meta.yamlUrl;
+$("new-link").href = DATA.meta.newIssueUrl;
+$("legend").innerHTML = Object.entries(STATUS).map(([k, v]) => `<span><span class="status s-${k}">${v.icon}</span>${v.label}</span>`).join("") +
+  (DATA.meta.hasResults ? `<span><span class="run r-failed">●</span> last run failed</span><span><span class="run r-skipped">●</span> last run skipped</span>` : "") +
+  `<span class="gap-hint">Open a scenario with a gap to copy a Claude prompt that closes it.</span>`;
+CATEGORY_ORDER.forEach((c) => $("category").add(new Option(c, c)));
+PLATFORMS.forEach((p) => $("platform").add(new Option(LABEL[p], p)));
+Object.entries(STATUS).forEach(([k, v]) => $("status").add(new Option(v.label, k)));
+Object.entries(RUN).forEach(([k, v]) => $("run").add(new Option(`Last run ${v.toLowerCase()}`, k)));
+$("run").hidden = !DATA.meta.hasResults;
+
+function renderSummary() {
+  const kinds = ["covered", "partial", "app_gap", "missing"];
+  $("summary").innerHTML = PLATFORMS.map((p) => {
+    const c = Object.fromEntries(kinds.map((k) => [k, 0]));
+    DATA.scenarios.forEach((s) => { if (s.status[p] in c) c[s.status[p]]++; });
+    const total = kinds.reduce((n, k) => n + c[k], 0);
+    const pct = total ? Math.round((100 * c.covered) / total) : 0;
+    const bar = kinds.map((k) => `<div style="width:${total ? (100 * c[k]) / total : 0}%;background:var(--${k})" title="${STATUS[k].label}: ${c[k]}"></div>`).join("");
+    const counts = kinds.map((k) => `<button data-p="${p}" data-s="${k}"><b>${c[k]}</b> ${STATUS[k].label.toLowerCase()}</button>`).join("");
+    let runline = "";
+    if (DATA.meta.hasResults) {
+      const r = { failed: 0, skipped: 0, none: 0 };
+      DATA.scenarios.forEach((s) => { const run = runOf(s, p); if (run in r) r[run]++; });
+      runline = `<div class="runline counts">Last run:${["failed", "skipped", "none"].map((k) =>
+        `<button data-p="${p}" data-r="${k}"><b>${r[k]}</b> ${RUN[k].toLowerCase()}</button>`).join("")}</div>`;
+    }
+    return `<div class="tile"><h2>${LABEL[p]} <span>${pct}% of ${total} covered</span></h2><div class="bar">${bar}</div><div class="counts">${counts}</div>${runline}</div>`;
+  }).join("");
+  $("summary").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    Object.assign(state, { platform: b.dataset.p, status: b.dataset.s || "", run: b.dataset.r || "", gaps: false });
+    sync(); render();
+  });
+}
+
+// ---- table ----
+const COLUMNS = [
+  { key: "id", label: "ID" }, { key: "title", label: "Scenario" }, { key: "category", label: "Category" },
+  { key: "path", label: "Path" },
+  ...PLATFORMS.map((p) => ({ key: p, label: LABEL[p], center: true })),
+  { key: "tests", label: "Tests", center: true },
+];
+
+function sortValue(s, key) {
+  if (key === "id") return idKey(s.id);
+  if (key === "title") return [s.title.toLowerCase()];
+  if (key === "category") return [CATEGORY_ORDER.indexOf(s.categories[0]), ...idKey(s.id)];
+  if (key === "path") return [s.path, ...idKey(s.id)];
+  if (key === "tests") return [s.tests.length, ...idKey(s.id)];
+  return [STATUS_RANK[s.status[key]], ...idKey(s.id)];
+}
+function compare(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i] < b[i]) return -1;
+    if (a[i] > b[i]) return 1;
+  }
+  return 0;
+}
+
+function matches(s) {
+  if (state.category && !s.categories.includes(state.category)) return false;
+  if (state.path && s.path !== state.path) return false;
+  if (state.gaps && !isGap(s)) return false;
+  if (state.platform && state.status && s.status[state.platform] !== state.status) return false;
+  if (state.platform && !state.status && s.status[state.platform] === "na") return false;
+  if (!state.platform && state.status && !PLATFORMS.some((p) => s.status[p] === state.status)) return false;
+  if (state.run && scenarioRun(s) !== state.run) return false;
+  if (state.q) {
+    const hay = [s.id, s.title, s.setup, s.notes, ...s.categories, ...s.tests.map((t) => t.name)].join(" ").toLowerCase();
+    if (!state.q.toLowerCase().split(/\s+/).every((w) => hay.includes(w))) return false;
+  }
+  return true;
+}
+
+function cellHtml(s, p) {
+  const run = runOf(s, p);
+  const flag = run === "failed" || run === "skipped" ? `<span class="run r-${run}">●</span>` : "";
+  const title = `${LABEL[p]}: ${STATUS[s.status[p]].label}${run ? ` · last run: ${RUN[run].toLowerCase()}` : ""}`;
+  return `<td class="center"><span class="status s-${s.status[p]}" title="${title}">${STATUS[s.status[p]].icon}${flag}</span></td>`;
+}
+
+function rowHtml(s) {
+  const also = s.categories.slice(1).map((c) => `<span class="chip">${esc(c)}</span>`).join("");
+  let html = `<tr class="row" data-id="${s.id}"><td class="id">${s.id}</td><td>${esc(s.title)}${also ? "<br>" + also : ""}</td>
+    <td><span class="chip">${esc(s.categories[0])}</span></td><td>${s.path}</td>${PLATFORMS.map((p) => cellHtml(s, p)).join("")}
+    <td class="center">${s.tests.length || ""}</td></tr>`;
+  if (state.open.has(s.id)) html += detailHtml(s);
+  return html;
+}
+
+function resultHtml(r) {
+  if (!DATA.meta.hasResults) return "";
+  if (!r) return `<span class="result">not run yet</span>`;
+  const when = r.at.replace("T", " ");
+  return `<span class="result r-${r.status}" title="${esc(`${when} on ${r.branch} @ ${r.commit}${r.reason ? `\n${r.reason}` : ""}`)}">` +
+    `<b>${RUN[r.status].toLowerCase()}</b> ${when.slice(5)}${r.reason ? ` · ${esc(r.reason)}` : ""}</span>`;
+}
+
+function detailHtml(s) {
+  const tests = PLATFORMS.map((p) => {
+    if (s.status[p] === "na") return "";
+    const list = testsOn(s, p);
+    const items = list.length ? list.map((t) => {
+      const notes = [t.partial && `partial: ${esc(t.partial)}`, t.xfail && "xfail: app gap"].filter(Boolean).join("; ");
+      return `<li><a href="${t.url}" target="_blank" rel="noopener">${esc(t.name)}</a>${notes ? ` <span class="note">(${notes})</span>` : ""}${resultHtml(t.result)}</li>`;
+    }).join("") : `<li class="note">No test yet</li>`;
+    const prompt = GAP_STATUSES.includes(s.status[p]) ? `<div class="prompt"><span class="label">Close this gap with Claude:</span>
+      <button class="button small" data-copy data-id="${s.id}" data-p="${p}" title="Paste into a running Claude Code session">Copy prompt</button></div>` : "";
+    return `<dt>${LABEL[p]}</dt><dd><ul>${items}</ul>${prompt}</dd>`;
+  }).join("");
+  return `<tr class="detail"><td colspan="${COLUMNS.length}"><div class="detail"><dl>
+    <dt>Setup</dt><dd>${esc(s.setup) || '<span class="note">none</span>'}</dd>
+    ${s.notes ? `<dt>Notes</dt><dd>${esc(s.notes)}</dd>` : ""}
+    <dt>Categories</dt><dd>${s.categories.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</dd>
+    ${tests}
+  </dl><div class="actions"><a class="button secondary" href="${s.editUrl}" target="_blank" rel="noopener">Edit in scenarios.yaml</a></div></div></td></tr>`;
+}
+
+let visible = [];
+function render() {
+  $("head").innerHTML = COLUMNS.map((c) => `<th data-key="${c.key}" class="${c.center ? "center" : ""} ${state.sort === c.key ? "sorted" + (state.desc ? " desc" : "") : ""}">${c.label}</th>`).join("");
+  $("head").querySelectorAll("th").forEach((th) => th.onclick = () => {
+    state.desc = state.sort === th.dataset.key ? !state.desc : false;
+    state.sort = th.dataset.key;
+    sync(); render();
+  });
+
+  visible = DATA.scenarios.filter(matches).sort((a, b) => {
+    const r = compare(sortValue(a, state.sort), sortValue(b, state.sort));
+    return state.desc ? -r : r;
+  });
+  $("count").textContent = `${visible.length} of ${DATA.scenarios.length} scenarios`;
+  const gaps = visibleGaps().length;
+  $("bulk").textContent = `Copy prompt for ${gaps} gap${gaps === 1 ? "" : "s"}`;
+  $("bulk").disabled = !gaps;
+  if (!visible.length) { $("body").innerHTML = `<tr><td colspan="${COLUMNS.length}" class="empty">No scenarios match these filters.</td></tr>`; return; }
+
+  let html = "";
+  if (state.group) {
+    CATEGORY_ORDER.forEach((cat) => {
+      const inCat = visible.filter((s) => s.categories[0] === cat);
+      if (!inCat.length) return;
+      html += `<tr class="group"><td colspan="${COLUMNS.length}">${esc(cat)}<span>${esc(DATA.categories[cat])} · ${inCat.length}</span></td></tr>`;
+      html += inCat.map(rowHtml).join("");
+    });
+  } else {
+    html = visible.map(rowHtml).join("");
+  }
+  $("body").innerHTML = html;
+  $("body").querySelectorAll("tr.row").forEach((tr) => tr.onclick = (e) => {
+    if (e.target.closest("a")) return;
+    const id = tr.dataset.id;
+    state.open.has(id) ? state.open.delete(id) : state.open.add(id);
+    render();
+  });
+}
+
+// ---- Claude prompts for gaps ----
+const TEST_DIRS = {
+  ios: "RandezVousUITests/Tests/ios/suite_<area>/tst_<name>/test.py (driver fixture rv_driver)",
+  web: "RandezVousUITests/Tests/web/suite_<area>/tst_<name>/test.py (driver fixture desktop_safari_driver)",
+  android: "RandezVousUITests/Tests/web/android/suite_<area>/tst_<name>/test.py (driver fixture android_chrome_driver)",
+};
+
+function gapTask(s, p) {  // what closing the gap means, in a sentence or two
+  const tests = testsOn(s, p);
+  if (s.status[p] === "missing") {
+    const others = s.tests.filter((t) => t.platform !== p);
+    return `Not covered. Write the ${LABEL[p]} test.` + (others.length ? ` Other platforms' tests to start from: ${others.map((t) => t.path).join(", ")}.` : "");
+  }
+  if (s.status[p] === "partial") {
+    const partial = tests.filter((t) => t.partial).map((t) => `${t.path} (missing: ${t.partial})`).join("; ");
+    return `Partly covered by ${partial}. Extend that test or add one, and drop partial= from the marker once it is fully covered.`;
+  }
+  return `Marked xfail because the app doesn't support it yet: ${tests.filter((t) => t.xfail).map((t) => t.path).join(", ")}. ` +
+    `Check the app source; if that has changed, remove the xfail and make the test pass, otherwise report what the app still lacks.`;
+}
+const context = (s) => [s.setup && `Setup: ${s.setup}`, s.notes && `Notes: ${s.notes}`].filter(Boolean);
+const footer = (platforms, mark) => `Follow CLAUDE.md: new tests go in ${platforms.map((p) => TEST_DIRS[p]).join("; ")}, ` +
+  `reuse the page objects in RandezVousUITests/helpers/, and tag each test with ${mark}. ` +
+  `Run the tests, then python scripts/scenarios.py render and python scripts/scenarios.py check.`;
+
+function promptFor(s, p) {
+  return [`${LABEL[p]} coverage gap for scenario ${s.id} ("${s.title}") in RandezVousUITests/scenarios.yaml.`,
+    gapTask(s, p), ...context(s), footer([p], `@pytest.mark.scenario("${s.id}")`)].join("\n");
+}
+const visibleGaps = () => visible.flatMap((s) => gapPlatforms(s).map((p) => [s, p]));
+function bulkPrompt(gaps) {
+  const items = gaps.map(([s, p], i) => [`${i + 1}. ${s.id} on ${LABEL[p]}: "${s.title}"`, `   ${gapTask(s, p)}`, ...context(s).map((c) => `   ${c}`)].join("\n"));
+  const platforms = PLATFORMS.filter((p) => gaps.some(([, gp]) => gp === p));
+  const what = gaps.length === 1 ? "this UI test coverage gap" : `these ${gaps.length} UI test coverage gaps`;
+  return [`Close ${what} from RandezVousUITests/scenarios.yaml, one at a time. ` +
+    `Share helpers between them where the flows overlap, and stop to ask if a gap needs app changes or QA data that doesn't exist.`,
+    "", ...items, "", footer(platforms, `@pytest.mark.scenario("<ID>")`)].join("\n");
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* file:// or an older browser */ }
+  const ta = Object.assign(document.createElement("textarea"), { value: text });
+  ta.style.cssText = "position:fixed;opacity:0";
+  document.body.append(ta); ta.select();
+  const ok = document.execCommand("copy");
+  ta.remove();
+  return ok;
+}
+let toastTimer;
+function toast(msg) {
+  $("toast").textContent = msg; $("toast").classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1800);
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-copy]");
+  if (!b) return;
+  const s = DATA.scenarios.find((x) => x.id === b.dataset.id);
+  toast((await copyText(promptFor(s, b.dataset.p))) ? `Copied prompt for ${s.id} · ${LABEL[b.dataset.p]}` : "Couldn't copy to the clipboard");
+});
+$("bulk").onclick = async () => {
+  const gaps = visibleGaps();
+  toast((await copyText(bulkPrompt(gaps))) ? `Copied a prompt for ${gaps.length} gap${gaps.length === 1 ? "" : "s"}` : "Couldn't copy to the clipboard");
+};
+
+// ---- controls <-> state <-> URL hash (so a filtered view can be shared as a link) ----
+const FIELDS = ["q", "category", "path", "platform", "status", "run"];
+function sync() {
+  FIELDS.forEach((f) => $(f).value = state[f]);
+  $("gaps").checked = state.gaps; $("group").checked = state.group;
+  const params = new URLSearchParams();
+  FIELDS.forEach((f) => state[f] && params.set(f, state[f]));
+  if (state.gaps) params.set("gaps", "1");
+  if (!state.group) params.set("group", "0");
+  if (state.sort !== "id" || state.desc) params.set("sort", state.sort + (state.desc ? ":desc" : ""));
+  history.replaceState(null, "", params.toString() ? "#" + params : location.pathname + location.search);
+}
+function load() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  FIELDS.forEach((f) => state[f] = params.get(f) || "");
+  state.gaps = params.get("gaps") === "1";
+  state.group = params.get("group") !== "0";
+  const [sort, dir] = (params.get("sort") || "id").split(":");
+  state.sort = sort; state.desc = dir === "desc";
+}
+FIELDS.forEach((f) => $(f).addEventListener("input", () => { state[f] = $(f).value; sync(); render(); }));
+$("gaps").onchange = () => { state.gaps = $("gaps").checked; sync(); render(); };
+$("group").onchange = () => { state.group = $("group").checked; sync(); render(); };
+$("reset").onclick = () => { Object.assign(state, DEFAULTS); sync(); render(); };
+document.addEventListener("keydown", (e) => { if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); } });
+
+window.addEventListener("hashchange", () => { load(); sync(); render(); });
+load(); sync(); renderSummary(); render();
+</script>
+</body>
+</html>

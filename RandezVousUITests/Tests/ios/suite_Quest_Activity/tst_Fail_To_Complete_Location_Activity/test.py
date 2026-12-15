@@ -7,6 +7,7 @@ from helpers.ios.ios_test_data import TEST_EMAIL
 OUT_OF_RANGE = dict(lat=42.282778, lon=-154.829444)
 
 
+@pytest.mark.scenario("ACT-007")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_fail_to_complete_location_activity(rv_driver):
     quest = CustomQuestPage(rv_driver)

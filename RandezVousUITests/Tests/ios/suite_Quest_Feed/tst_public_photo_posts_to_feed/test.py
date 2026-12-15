@@ -7,6 +7,7 @@ from helpers.ios.ios_test_data import TEST_EMAIL, TEST_USERNAME
 PUBLIC, ADMIN_ONLY = PhotoUploadHelper.PUBLIC, PhotoUploadHelper.ADMIN_ONLY
 
 
+@pytest.mark.scenario("FEED-001")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_public_photo_posts_to_feed(rv_driver):
     """The visibility toggle swaps the caption field, and a Public photo with a caption becomes a feed post."""

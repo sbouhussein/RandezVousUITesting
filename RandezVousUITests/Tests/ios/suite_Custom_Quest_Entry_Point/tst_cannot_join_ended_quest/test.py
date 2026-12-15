@@ -6,6 +6,7 @@ from helpers.ios.ios_test_data import TEST_EMAIL
 from helpers.web.quest_test_data import EXPIRED_QUEST_ID
 
 
+@pytest.mark.scenario("ONB-007")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_cannot_join_ended_quest(rv_driver):
     """Joining a quest whose end time has passed is refused with an explanation and writes no grant."""

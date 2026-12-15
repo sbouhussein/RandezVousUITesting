@@ -9,6 +9,7 @@ from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, ORG_ID, TEST_USER_EMA
 EXPECTED = {0: (False, False), 1: (True, False), 2: (True, True)}  # setting -> (announcement, post)
 
 
+@pytest.mark.scenario("NOT-005")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_switching_notification_settings(desktop_safari_driver):
     """Switching the setting changes what the user is notified of straight away, checked against both kinds of item each time."""

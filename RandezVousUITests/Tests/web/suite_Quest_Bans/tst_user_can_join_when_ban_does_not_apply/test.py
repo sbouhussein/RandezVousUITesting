@@ -16,6 +16,7 @@ CASES = [
 ]
 
 
+@pytest.mark.scenario("BAN-002", "BAN-004", "BAN-005")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_user_can_join_when_ban_does_not_apply(desktop_safari_driver, restrict):
     """Bans for another quest or that have expired don't stop the user from joining."""

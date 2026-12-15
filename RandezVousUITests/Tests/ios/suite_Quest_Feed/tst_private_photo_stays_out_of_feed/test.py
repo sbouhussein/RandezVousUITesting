@@ -10,6 +10,7 @@ from helpers.ios.ios_test_data import OTHER_EMAIL, OTHER_PASSWORD, TEST_EMAIL
 MAGENTA_AND_GREEN = ((255, 0, 255), (0, 200, 0))  # the halves of fixtures/private_photo.png
 
 
+@pytest.mark.scenario("FEED-003")
 @pytest.mark.cleanup(type="email", value=TEST_EMAIL)
 def test_private_photo_stays_out_of_feed(rv_driver, other_user_cleanup, distinct_photo):
     """An Admin Only photo scores but never reaches the feed, and a non-admin member can't read it from Cloud Storage."""

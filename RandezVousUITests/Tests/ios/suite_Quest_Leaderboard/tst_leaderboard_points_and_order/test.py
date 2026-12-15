@@ -1,3 +1,5 @@
+import pytest
+
 from helpers.ios import CustomQuestPage, LeaderboardHelper
 from helpers.ios.ios_test_data import TEST_EMAIL, TEST_PASSWORD, TEST_USERNAME
 from helpers.web.quest_test_data import OPEN_QUEST_ID  # a single-activity (honor) quest
@@ -8,6 +10,7 @@ def finish_quest(quest):
     quest.dismiss_quest_completion_overlay()
 
 
+@pytest.mark.scenario("LB-001", "LB-002", "LB-003")
 def test_leaderboard_points_and_order(rv_driver, second_user):
     """Joining gives the starting points, finishing adds the completion bonus, and equal scores are listed by who finished first."""
     other_email, other_password, other_username = second_user

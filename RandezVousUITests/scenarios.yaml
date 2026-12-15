@@ -1,0 +1,582 @@
+# Test scenarios: the single source of truth for what the UI suite should cover.
+#
+# Tests link to scenarios with  @pytest.mark.scenario("ONB-001")  (several IDs allowed). Optional keywords:
+#   partial="why"       the test covers part of the scenario (shown as partial, not covered)
+#   platform="android"  overrides the platform taken from the driver fixture
+# Platform comes from the test's driver fixture: rv_driver*/safari_driver -> ios,
+# desktop_safari_driver/mobile_chrome_driver -> web, android_chrome_driver -> android.
+#
+# After editing this file or a test's markers:  python scripts/scenarios.py render   (rewrites COVERAGE.md)
+# CI runs                                         python scripts/scenarios.py check
+#
+# Fields: id (PREFIX-NNN, never reused), title, categories (first = where it's listed), path (happy|unhappy),
+# platforms (where it should be covered; others are N/A), setup (data needed), notes (optional).
+
+categories:
+  Onboarding: Entry points, joining a quest, username and sign-in steps
+  Domain Access: Domain-restricted and account-required quests
+  Bans: Quest and org restrictions
+  Activity Completion: Completing (or failing) individual activities
+  Quest Completion: Finishing a quest
+  Feed: What reaches the quest feed
+  Leaderboard: Points and ranking
+  Notifications: Notification settings and delivery
+  Teams: Team quests
+
+scenarios:
+  # ---- Onboarding --------------------------------------------------------------------------------
+  - id: ONB-001
+    title: Join quest by link or QR code (signed in)
+    categories: [Onboarding]
+    path: happy
+    platforms: [ios, web, android]
+    setup: Use a generic test quest
+
+  - id: ONB-002
+    title: Join quest by link or QR code (not signed in)
+    categories: [Onboarding]
+    path: happy
+    platforms: [ios, web, android]
+    setup: Use a generic test quest
+
+  - id: ONB-003
+    title: Quest link in mobile Safari opens the installed app
+    categories: [Onboarding]
+    path: happy
+    platforms: [ios]
+    setup: Use a generic test quest; the RV app must be installed on the simulator
+    notes: Mutually exclusive with the iOS Safari fallback test (that one needs the app uninstalled)
+
+  - id: ONB-004
+    title: Join quest by typing code (signed in)
+    categories: [Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ONB-005
+    title: Join quest by typing code (not signed in)
+    categories: [Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ONB-006
+    title: Joining a quest requires creating a username first
+    categories: [Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: >-
+      Use a generic quest. Create an account but do not add a username yet. Try to join via the custom code
+      input on the Quests tab; you should be prompted to create a username.
+
+  - id: ONB-007
+    title: Join quest blocked if the quest has already ended
+    categories: [Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with an end date in the past
+
+  # ---- Domain access -----------------------------------------------------------------------------
+  - id: DOM-001
+    title: Join quest blocked if signed in with the wrong domain
+    categories: [Domain Access, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with domain validation enforced
+
+  - id: DOM-002
+    title: Joining a domain-restricted quest with a spoofed organization email account fails
+    categories: [Domain Access, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use an email/password account with a spoofed address on the allowed domain (fake_user@randezvous.com)
+
+  - id: DOM-003
+    title: Join domain-restricted quest (signed in with the correct account type)
+    categories: [Domain Access, Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a quest with domain validation enforced
+    notes: Real Google consent screens can't be driven; tests use a fabricated Google-provider account
+
+  - id: DOM-004
+    title: Join domain-restricted quest (signed in with the wrong account type) offers Switch account
+    categories: [Domain Access, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with domain validation enforced
+
+  - id: DOM-005
+    title: Join domain-restricted quest (not signed in) asks the visitor to sign in
+    categories: [Domain Access, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with domain validation enforced
+
+  # ---- Bans --------------------------------------------------------------------------------------
+  - id: BAN-001
+    title: Join quest blocked if the user has a ban on that quest
+    categories: [Bans, Onboarding]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: Use a generic quest. Ban the existing uid from the quest.
+
+  - id: BAN-002
+    title: Join quest allowed if the user's ban is for a different quest
+    categories: [Bans, Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic quest. Ban the existing uid from another quest.
+
+  - id: BAN-003
+    title: Join quest blocked if the user has an org-wide ban
+    categories: [Bans, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a generic quest. Ban the existing uid org-wide.
+
+  - id: BAN-004
+    title: Join quest allowed if the user's quest ban has expired
+    categories: [Bans, Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic quest. Ban the existing uid from the quest with an expiry date in the past.
+
+  - id: BAN-005
+    title: Join quest allowed if the user's org-wide ban has expired
+    categories: [Bans, Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic quest. Ban the existing uid org-wide with an expiry date in the past.
+
+  - id: BAN-006
+    title: Join quest blocked for a new account whose email is banned under another uid
+    categories: [Bans, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: >-
+      Use a generic quest. Ban an existing user from the quest, delete the account, create a new account with
+      the same email and try to rejoin.
+
+  - id: BAN-007
+    title: Banned user who is signed out or a guest still gets the sign-in step on a domain quest
+    categories: [Bans, Domain Access]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a domain-restricted quest with a ban on file for the user
+
+  - id: BAN-008
+    title: Banned user on the allowed domain cannot join a domain-restricted quest
+    categories: [Bans, Domain Access]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a domain-restricted quest; ban an account on the allowed domain
+
+  # ---- Activity completion -----------------------------------------------------------------------
+  - id: ACT-001
+    title: Complete honor activity
+    categories: [Activity Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ACT-002
+    title: Complete photo activity
+    categories: [Activity Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ACT-003
+    title: Complete open prompt activity
+    categories: [Activity Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ACT-004
+    title: Complete trivia activity
+    categories: [Activity Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ACT-005
+    title: Fail to complete trivia activity (wrong answer)
+    categories: [Activity Completion]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ACT-006
+    title: Complete location activity
+    categories: [Activity Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ACT-007
+    title: Fail to complete location activity (out of range)
+    categories: [Activity Completion]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: ACT-008
+    title: Complete event activity (activity with a start time) inside its window
+    categories: [Activity Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: >-
+      Add a start time to an activity. It unlocks 1 hour before the start; location activities also close
+      24 hours after.
+
+  - id: ACT-009
+    title: Fail to complete event activity outside its time window
+    categories: [Activity Completion]
+    path: unhappy
+    platforms: [web]
+    setup: Same as ACT-008, but before the window opens or (location) after it closes
+    notes: The iOS app has no such lock, so iOS is not applicable
+
+  # ---- Quest completion --------------------------------------------------------------------------
+  - id: CMP-001
+    title: Complete quest (all activities)
+    categories: [Quest Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic quest with at least one of each activity type
+
+  - id: CMP-002
+    title: Complete quest by reaching points to win
+    categories: [Quest Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a point-based quest with at least one of each activity type
+
+  - id: CMP-003
+    title: Complete domain-restricted quest
+    categories: [Quest Completion, Domain Access]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a domain-restricted quest with at least one of each activity type
+
+  - id: CMP-004
+    title: Complete quest after it has ended if all activities were already completed
+    categories: [Quest Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a quest with an end date in the past
+
+  # ---- Feed --------------------------------------------------------------------------------------
+  - id: FEED-001
+    title: Public photo posts to the feed when the feed is enabled
+    categories: [Feed]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a quest with the feed enabled
+
+  - id: FEED-002
+    title: Public photo does not post to the feed when the feed is disabled
+    categories: [Feed]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with the feed disabled
+
+  - id: FEED-003
+    title: Private photo does not post to the feed
+    categories: [Feed]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a quest with the feed enabled
+
+  - id: FEED-004
+    title: Public open prompt posts to the feed when the feed is enabled
+    categories: [Feed]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a quest with the feed enabled
+
+  - id: FEED-005
+    title: Public open prompt does not post to the feed when the feed is disabled
+    categories: [Feed]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with the feed disabled
+
+  - id: FEED-006
+    title: Private open prompt does not post to the feed
+    categories: [Feed]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a quest with the feed enabled
+
+  - id: FEED-007
+    title: New post from the New post button appears in the feed
+    categories: [Feed]
+    path: happy
+    platforms: [ios]
+    setup: Use a quest with the feed enabled
+
+  # ---- Leaderboard -------------------------------------------------------------------------------
+  - id: LB-001
+    title: On joining, the user has the quest's starting points
+    categories: [Leaderboard]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a generic test quest
+
+  - id: LB-002
+    title: On completing a quest, the user gets the completion bonus
+    categories: [Leaderboard]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a single-activity quest
+
+  - id: LB-003
+    title: Users with equal scores are ordered by completion time
+    categories: [Leaderboard]
+    path: happy
+    platforms: [ios, web]
+    setup: >-
+      Use a single-activity quest with one user on the leaderboard already. A new user who finishes later
+      should appear after them.
+
+  # ---- Notifications -----------------------------------------------------------------------------
+  - id: NOT-001
+    title: '"Announcements only" gets announcements but not feed posts'
+    categories: [Notifications]
+    path: happy
+    platforms: [ios, web, android]
+    setup: &notif_setup >-
+      Send announcements with a script (right format) or the web UI; send posts with a script or a second
+      simulator. Notifications are only delivered when the user is outside the app.
+
+  - id: NOT-002
+    title: '"Announcements only" is the default setting for a new member'
+    categories: [Notifications]
+    path: happy
+    platforms: [ios, web, android]
+    setup: *notif_setup
+
+  - id: NOT-003
+    title: '"All" gets both announcements and feed posts'
+    categories: [Notifications]
+    path: happy
+    platforms: [ios, web, android]
+    setup: *notif_setup
+
+  - id: NOT-004
+    title: '"None" gets neither announcements nor feed posts'
+    categories: [Notifications]
+    path: happy
+    platforms: [ios, web, android]
+    setup: *notif_setup
+
+  - id: NOT-005
+    title: Switching between settings changes what is delivered straight away
+    categories: [Notifications]
+    path: happy
+    platforms: [ios, web, android]
+    setup: *notif_setup
+
+  - id: NOT-006
+    title: With the feed disabled, announcements are still sent and visible but feed posts are not
+    categories: [Notifications, Feed]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Use a quest with the feed disabled. An admin sends an announcement (can be done in the test); the user is
+      notified and sees it in the feed, labeled "Announcements".
+
+  # ---- Teams -------------------------------------------------------------------------------------
+  - id: TEAM-001
+    title: Create a team and join it during onboarding
+    categories: [Teams, Onboarding]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Team-enabled org quest (Teams on, max team size 3), users A and B. A joins and creates a team; B joins the
+      quest and A's team. Both are on the roster and the leaderboard shows one team row.
+
+  - id: TEAM-002
+    title: Signed-out user opening the team page is asked to sign in
+    categories: [Teams, Onboarding]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      Team-enabled org quest. Signed out, open /quest/organization/{oid}/{qid}/team. Shows "Sign in to view your
+      team"; after sign-in, returns to the team page.
+
+  - id: TEAM-003
+    title: Create team blocked with an invalid name (empty, whitespace only, over 60 characters)
+    categories: [Teams, Onboarding]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      Team-enabled org quest. Blank or spaces only: Create Team stays disabled. A pasted 61+ character name is
+      capped at 60 (API: "Team name must be 60 characters or fewer.").
+
+  - id: TEAM-004
+    title: Join team blocked when the team is full or has already completed the quest
+    categories: [Teams, Onboarding]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      Team quest with max team size 2. A full team shows "Full" (disabled) to a third user; two users joining
+      the last slot at once: one gets "This team is full." A team that completed the quest shows "Completed".
+
+  - id: TEAM-005
+    title: Team size defaults to 10 when the admin leaves max size empty
+    categories: [Teams, Onboarding]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Team quest with Teams on and max team size empty. Team list shows "x / 10 members"; quest header shows
+      "Teams of up to 10".
+
+  - id: TEAM-006
+    title: Team page on a quest without teams
+    categories: [Teams]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      Generic (non-team) quest. Open /quest/organization/{oid}/{qid}/team directly. Shows "This quest doesn't
+      use teams." with a Back to Quest link.
+
+  - id: TEAM-007
+    title: Switch teams (no solo progress)
+    categories: [Teams]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Team-enabled org quest with two teams. From My Team > Switch Teams, tap Switch on the other team. The old
+      roster no longer lists the user, the new one does, and the header shows the new team name.
+
+  - id: TEAM-008
+    title: Joining or switching teams after solo progress warns that solo progress isn't added
+    categories: [Teams, Activity Completion]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      Team-enabled org quest. Skip the team step, complete 2 activities solo, then join a team. The confirm
+      dialog warns; Cancel changes nothing; Continue joins and team score excludes the solo activities.
+
+  - id: TEAM-009
+    title: Leave team
+    categories: [Teams]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Users A and B on one team; A has completed an activity. A taps Leave Team and confirms: A returns to
+      "Join a Team"; the team keeps its score and completed activities.
+
+  - id: TEAM-010
+    title: Leaving or switching team is blocked once the team or the user has completed the quest
+    categories: [Teams, Quest Completion]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      Users A and B. Team completes: My Team says the team is locked, no Leave button, Switch Teams says teams
+      are locked. User completes personally: "You've completed this quest, so your team is locked."
+
+  - id: TEAM-011
+    title: Add and edit additional (non-app) team members
+    categories: [Teams]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Users A and B. On My Team enter names one per line and Save. After reload the list persists; teammate B
+      sees the same list.
+
+  - id: TEAM-012
+    title: Additional members validation limits and unsaved edits
+    categories: [Teams]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      More than 20 names, or one over 60 characters: error, nothing saved. Typing without saving then switching
+      teams must not save the draft to the new team.
+
+  - id: TEAM-013
+    title: Teammate completions credit the whole team (all activity types)
+    categories: [Teams, Activity Completion]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Users A and B on one team; a quest with one of each activity type. Split completions: each shows as done
+      for both (synced by a Cloud Function after a few seconds) and team score rises by its point value.
+
+  - id: TEAM-014
+    title: Completing an activity a teammate already completed does not double-count
+    categories: [Teams, Activity Completion]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      A completes an activity; B submits the same one. Treated as already done ("Activity already validated.");
+      team score unchanged.
+
+  - id: TEAM-015
+    title: Complete quest as a team (all activities)
+    categories: [Teams, Quest Completion]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Not point-based. Split all activities between A and B. Either member can tap Complete; the completion
+      bonus is awarded and the team locks.
+
+  - id: TEAM-016
+    title: Complete quest as a team by reaching points to win
+    categories: [Teams, Quest Completion]
+    path: happy
+    platforms: [ios, web, android]
+    setup: Point-based team quest. Two users on one team each earn part; Complete unlocks at the combined score.
+
+  - id: TEAM-017
+    title: Complete quest blocked when the team has not met the requirements
+    categories: [Teams, Quest Completion]
+    path: unhappy
+    platforms: [ios, web, android]
+    setup: >-
+      Team has completed only some activities. Complete stays unavailable (API: "You need to complete N more
+      activities..." / "You need N more points...").
+
+  - id: TEAM-018
+    title: Member whose own progress meets the goal (but the team's doesn't) is prompted to leave the team
+    categories: [Teams, Quest Completion]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      Complete all activities solo, then join a fresh team (accept the warning). Banner: "Your team hasn't
+      reached the goal yet, but your own progress has." Leave the team, then complete solo.
+
+  - id: TEAM-019
+    title: Remaining teammates after the team completes the quest
+    categories: [Teams, Quest Completion]
+    path: happy
+    platforms: [ios, web, android]
+    setup: A completes the quest for the team. Check B's quest state and that B can no longer leave or switch.
+
+  - id: TEAM-020
+    title: Team shows as one leaderboard row with its full roster; members' solo rows are hidden
+    categories: [Teams, Leaderboard]
+    path: happy
+    platforms: [ios, web, android]
+    setup: >-
+      A and B on one team with points and one additional member. One row with team name, icon and score; no
+      rows for A or B; expanding it lists A, B and the additional member.
+
+  - id: TEAM-021
+    title: Teams and solo players are ranked together by score, ties by completion time
+    categories: [Teams, Leaderboard]
+    path: happy
+    platforms: [ios, web, android]
+    setup: One team and one solo player (third account), first with different scores, then equal scores.
+
+  - id: TEAM-022
+    title: Org-wide (all quests) leaderboard shows individuals, not team rows
+    categories: [Teams, Leaderboard]
+    path: happy
+    platforms: [ios, web, android]
+    setup: Open the org leaderboard with no quest filter; team rows only show when filtered to the team quest.

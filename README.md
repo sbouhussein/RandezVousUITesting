@@ -14,6 +14,7 @@ Automated UI test suite for RandezVous, built with [pytest](https://pytest.org).
 - [Setup](#setup)
 - [Running Tests](#running-tests) (including the [run script](#run-script-proof-of-concept))
 - [Repository Structure](#repository-structure)
+- [Test Scenarios and Coverage](#test-scenarios-and-coverage)
 - [Adding Tests](#adding-tests)
 - [Style Guide](#style-guide)
 - [Known Quirks](#known-quirks)
@@ -320,6 +321,28 @@ Notes:
 
 ---
 
+## Test Scenarios and Coverage
+
+**[COVERAGE.md](COVERAGE.md)** shows every scenario we want covered, by category, with its status on iOS, Web and Android and links to the tests that cover it. The **coverage page** is the searchable version: it is published from `main` to **https://sbouhussein.github.io/RandezVousUITesting/**, and you can build your own copy with
+
+```bash
+python scripts/scenarios.py open     # writes coverage.html (gitignored) and opens it
+```
+
+- **Filter, search and sort**: by category, path, platform, status and last run; filters live in the URL, so a view like "Android gaps" can be bookmarked. Click a row for its setup, tests and an **Edit in scenarios.yaml** link (GitHub's web editor, which opens a PR).
+- **Close gaps with Claude**: for each platform with a gap (not covered, partial or xfail), the expanded row has **Copy prompt** (paste into a Claude Code session). **Copy prompt for N gaps** in the toolbar does the same for every gap in the filtered rows. Prompts name the scenario, its setup, the tests to start from, where the new test goes and the `render`/`check` steps.
+- **Last run** (local copy only): every pytest run merges each test's result into `RandezVousUITests/reports/test_results.json` (gitignored), and the page marks covered scenarios whose test last failed (red dot) or skipped (amber dot), and shows each test's result and skip reason. The published page has no results, since CI runs no UI tests.
+
+Working with scenarios:
+
+- **`RandezVousUITests/scenarios.yaml`** is the list of scenarios (ID, title, categories, happy/unhappy path, platforms, data setup). It replaces the Google Sheet.
+- **Add one** with `python scripts/scenarios.py new`: it asks for the title, categories, path, platforms and setup, assigns the next free ID, files it with its category and re-renders. Agents can pass everything as flags (`--title`, `--category` (repeatable), `--path`, `--platforms ios,web`, `--setup`, `--notes`). Or open a GitHub issue with the **New test scenario** form; whoever automates it adds the entry and tests and closes the issue from that PR.
+- **Tests link to scenarios** with `@pytest.mark.scenario("ONB-004")` (several IDs allowed; `partial="why"` for partial coverage). The platform comes from the driver fixture.
+- **`COVERAGE.md` is generated**: run `python scripts/scenarios.py render` after changing either, and commit the result.
+- **CI** (`.github/workflows/scenario-coverage.yml`) runs `python scripts/scenarios.py check` on every pull request and push to `main`. It fails if a test has no scenario, names an unknown one, covers a platform its scenario doesn't list, or if `COVERAGE.md` is stale. Pull requests get the page as the `coverage-page` artifact; `main` publishes it to GitHub Pages (one-time setup: Settings → Pages → Source: **GitHub Actions**).
+
+---
+
 ## Adding Tests
 
 ### 1. Create the test directory
@@ -343,7 +366,21 @@ One test function per file, named `test_<what_it_tests>`. Take a driver fixture 
 | `mobile_chrome_driver` | Web | Desktop Chrome spoofing an Android user-agent — cheap phone-layout checks, not real intent-link behavior |
 | `android_chrome_driver` | Android | Test needs real mobile Chrome / Android's actual intent-link resolution (e.g. deep-link flows) |
 
-### 3. Add helpers for new screens
+### 3. Link it to a scenario
+
+Decorate the test with the scenario(s) it covers, adding a scenario to `RandezVousUITests/scenarios.yaml` if none fits, then regenerate the coverage table:
+
+```python
+@pytest.mark.scenario("ACT-001")
+def test_complete_honor_activity(desktop_safari_driver):
+```
+
+```bash
+python scripts/scenarios.py render   # rewrites COVERAGE.md and coverage.html
+python scripts/scenarios.py check    # what CI runs
+```
+
+### 4. Add helpers for new screens
 
 Create a new file in `helpers/ios/` or `helpers/web/` named after the screen or feature: `<screen_name>_helper.py`. Add its classes to that package's `__init__.py` so tests can import them with `from helpers.ios import ...` (or `helpers.web`).
 

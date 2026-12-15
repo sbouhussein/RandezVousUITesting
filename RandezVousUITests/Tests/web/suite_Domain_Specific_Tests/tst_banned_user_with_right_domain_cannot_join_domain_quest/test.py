@@ -5,6 +5,7 @@ from helpers.web import AccessControlHelper, GoogleIdentityHelper, OnboardingPag
 from helpers.web.quest_test_data import GOOGLE_DOMAIN_EMAIL, ORG_ID, RESTRICTED_QUEST_ID, onboarding_url
 
 
+@pytest.mark.scenario("BAN-008")
 @pytest.mark.cleanup(type="email", value=GOOGLE_DOMAIN_EMAIL)
 def test_banned_user_with_right_domain_cannot_join_domain_quest(desktop_safari_driver, banned_user):
     """A banned user on the allowed domain passes the domain check but is refused by the ban (fabricated QA account)."""

@@ -7,6 +7,7 @@ from helpers.web.quest_test_data import ACTIVITY_QUEST_ID, BASE_URL, ORG_ID, TES
 POINTS_TO_WIN = 200  # starting points + two 100-point activities reach it; one activity does not
 
 
+@pytest.mark.scenario("CMP-002")
 @pytest.mark.usefixtures("fresh_web_backend")
 @pytest.mark.cleanup(type="email", value=TEST_USER_EMAIL)
 def test_complete_quest_by_points(desktop_safari_driver):

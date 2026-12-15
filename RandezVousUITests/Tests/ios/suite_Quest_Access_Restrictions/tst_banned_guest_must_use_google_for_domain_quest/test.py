@@ -5,6 +5,7 @@ from helpers.ios.ios_test_data import GUEST_USERNAME
 from helpers.web.quest_test_data import RESTRICTED_QUEST_ID, RIGHT_DOMAIN_EMAIL
 
 
+@pytest.mark.scenario("BAN-007")
 @pytest.mark.cleanup(type="username", value=GUEST_USERNAME)
 def test_banned_guest_must_use_google_for_domain_quest(rv_driver, restrict):
     """With a ban on file, a guest on the Quests tab is still sent to Google sign-in instead of joining."""

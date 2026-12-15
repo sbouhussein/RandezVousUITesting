@@ -1,8 +1,11 @@
+import pytest
+
 from helpers.android.device_helper import DeviceHelper
 from helpers.web import OnboardingPageHelper
 from helpers.web.quest_test_data import BASE_URL, RESTRICTED_QUEST_ID, fallback_goto, onboarding_url, quest_path
 
 
+@pytest.mark.scenario("ONB-002")
 def test_onboarding_android_chrome_fallback_redirects_to_login_when_signed_out(android_chrome_driver):
     """Android intent links carry their fallback URL, so a signed-out visitor lands on /login; needs the RV TWA not installed."""
     driver = android_chrome_driver
