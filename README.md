@@ -155,6 +155,20 @@ Combine as needed, e.g. `pytest -s -v --maxfail=1 RandezVousUITests/Tests/web`.
 
 `scripts/run_tests.sh` is one entry point for running the tests, headless or on a visible simulator/emulator. It activates `.venv` itself, starts the simulator/emulator when a category needs one, and exits 1 if any phase fails.
 
+**Quick start** (from the repo root)
+
+```bash
+./scripts/run_tests.sh                    # menu: pick a category, then headless or visible
+./scripts/run_tests.sh check              # is this machine ready to run?
+./scripts/run_tests.sh smoke              # 5 fast tests, headless
+./scripts/run_tests.sh smoke --visible    # same, with the windows on screen
+./scripts/run_tests.sh smoke --failed     # rerun only what failed last time
+```
+
+Stop a run with Ctrl+C. A run prints pytest's output, then one result line per platform and the path of the HTML report, which also opens in your browser (`--no-open` to skip), e.g. `web (smoke)  3 passed, 39 deselected in 170.11s`. The exit code is 0 if everything passed and 1 otherwise. The first web run starts rvsite, so allow about a minute before the first test. iOS runs need a simulator with the QA app installed; Android runs start the emulator if it isn't running.
+
+Full syntax:
+
 ```
 ./scripts/run_tests.sh <category> [--headless | --visible] [options] [-- extra pytest args]
 ```
@@ -175,15 +189,21 @@ Categories are pytest markers, assigned by path in `RandezVousUITests/conftest.p
 | `--headless` | No windows: headless Chrome, simulator booted without the Simulator app, emulator with `-no-window` (default) |
 | `--visible` | Chrome, Simulator and emulator windows on screen |
 | `--platform <web\|ios\|android>` | Limit `smoke`/`ux`/`access`/`push` to one platform |
-| `--udid <id>` | iOS simulator to use (else `$IOS_UDID`, else the one already booted) |
+| `--no-open` | Don't open the HTML report when the run ends (it opens by default when run from a terminal) |
+| `--failed` | Rerun only the tests that failed in the previous run |
+| `--udid <id>` | iOS simulator to use (else `$IOS_UDID`, else the one already booted, else one named "QA", else the newest iPhone) |
 | `--avd <name>` | Android emulator (else `$ANDROID_DEVICE_NAME`, else `Pixel_8_API_34`) |
 | `--list` | List the selected tests without running them |
 | `--dry-run` | Print what would run without starting anything |
 | `-- <args>` | Everything after `--` goes to pytest |
 
+Run it with no arguments for a menu, or `./scripts/run_tests.sh check` to verify the machine is ready (venv, QA key, Chrome, rvsite, Appium, simulator, emulator). Each run ends with a one-line result per platform and the path of the HTML report.
+
 Examples:
 
 ```bash
+./scripts/run_tests.sh check
+./scripts/run_tests.sh smoke --failed
 ./scripts/run_tests.sh smoke --list
 ./scripts/run_tests.sh smoke --visible --platform web
 ./scripts/run_tests.sh ux --headless --platform web -- -k leaderboard
@@ -193,37 +213,6 @@ Examples:
 ```
 
 A category with no tests on a platform is skipped without starting that device. To change what is in a category, edit the lists at the top of `conftest.py` (`SMOKE_TESTS`, `UX_SUITES`, `ACCESS_SUITES`, `PUSH_SUITES`).
-
----|---|
-| `all` | web, then iOS, then Android (takes hours) |
-| `ux` | only the tests listed in `scripts/ux_tests.txt` (the list is still to be decided; it holds demo placeholders) |
-| `web` | desktop Chrome tests (`Tests/web`, excluding `Tests/web/android`) |
-| `ios` | `Tests/ios` on the iOS Simulator |
-| `android` | `Tests/web/android` on the Android emulator |
-
-| Option | Effect |
-|---|---|
-| `--headless` | No windows: headless Chrome, simulator booted without the Simulator app, emulator with `-no-window` (default) |
-| `--visible` | Chrome, Simulator and emulator windows on screen |
-| `--udid <id>` | iOS simulator to use (else `$IOS_UDID`, else the one already booted) |
-| `--avd <name>` | Android emulator (else `$ANDROID_DEVICE_NAME`, else `Pixel_8_API_34`) |
-| `--list` | List the selected tests without running them |
-| `--dry-run` | Print what would run without starting anything |
-| `-- <args>` | Everything after `--` goes to pytest |
-
-Examples:
-
-```bash
-./scripts/run_tests.sh ux --list
-./scripts/run_tests.sh ux --visible
-./scripts/run_tests.sh web --headless -- -k leaderboard
-./scripts/run_tests.sh ios --visible --udid <simulator-udid> -- -k joining_quest_after_logging_in
-./scripts/run_tests.sh android --visible
-./scripts/run_tests.sh all --headless
-```
-
-`scripts/ux_tests.txt` takes one entry per line: a test path relative to `RandezVousUITests/` (e.g. `Tests/ios/suite_Quest_Feed`) or `k:<name>` for a pytest `-k` expression. iOS and Android paths make `ux` start the simulator or emulator too.
-
 ---
 
 ## Repository Structure
