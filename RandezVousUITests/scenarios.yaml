@@ -114,6 +114,70 @@ scenarios:
     platforms: [ios, web]
     setup: Use a quest with domain validation enforced
 
+  - id: DOM-006
+    title: Join a password-protected quest with the correct password
+    categories: [Domain Access, Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a quest with a join password and no domain restriction; the account has no grant for it
+    notes: Expect a grant (questGrants doc) and the quest content
+
+  - id: DOM-007
+    title: Joining a password-protected quest with the wrong password fails
+    categories: [Domain Access, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with a join password and no domain restriction
+    notes: 'The server checks the password: expect its error message, no grant, no quest content, and the prompt still available to retry'
+
+  - id: DOM-008
+    title: Join a domain-restricted, password-protected quest with the right domain and password
+    categories: [Domain Access, Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Use a quest with both a domain restriction and a join password; sign in with an account on the allowed domain
+    notes: The domain check passes first, then the password prompt is shown
+
+  - id: DOM-009
+    title: Wrong-domain account is refused before the password prompt on a domain-restricted, password-protected quest
+    categories: [Domain Access, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with both a domain restriction and a join password; sign in with an account on another domain
+    notes: The client refuses on the domain (requires-domain message, Switch accounts) and the password field never appears
+
+  - id: DOM-010
+    title: Right-domain account with the wrong password is refused on a domain-restricted, password-protected quest
+    categories: [Domain Access, Onboarding]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with both a domain restriction and a join password; sign in with an account on the allowed domain
+    notes: 'The prompt appears after the domain check; the server refuses the password: no grant, no quest content'
+
+  - id: DOM-011
+    title: A member who already joined a password-protected quest is not asked for the password again
+    categories: [Domain Access, Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: The account holds a grant for the password-protected quest; then change the quest's password
+    notes: The grant lets them straight in, also after the admin changes the password
+
+  - id: DOM-012
+    title: A banned user on the allowed domain is refused after entering the correct password
+    categories: [Domain Access, Bans]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Use a quest with both a domain restriction and a join password; ban an account on the allowed domain from that quest
+    notes: 'There is no client-side ban check, so the password prompt is shown; the server refuses with the ban''s externalReason, not a password error: no grant, no quest content'
+
+  - id: DOM-013
+    title: A signed-out visitor to a domain-restricted, password-protected quest signs in, passes the domain check, then enters the password
+    categories: [Domain Access, Onboarding]
+    path: happy
+    platforms: [ios, web]
+    setup: Start signed out; use a quest with both a domain restriction and a join password and an account on the allowed domain
+    notes: 'Order: sign in, domain check, password. iOS guests are sent to Google sign-in as for other domain-restricted quests'
+
   # ---- Bans --------------------------------------------------------------------------------------
   - id: BAN-001
     title: Join quest blocked if the user has a ban on that quest

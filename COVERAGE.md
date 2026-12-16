@@ -11,8 +11,8 @@ Generated from [`RandezVousUITests/scenarios.yaml`](RandezVousUITests/scenarios.
 
 | Platform | Scenarios | Covered | Partial | App gap | Not covered |
 |---|---:|---:|---:|---:|---:|
-| iOS | 70 | 46 | 1 | 0 | 23 |
-| Web | 69 | 43 | 1 | 2 | 23 |
+| iOS | 78 | 46 | 1 | 0 | 31 |
+| Web | 77 | 43 | 1 | 2 | 31 |
 | Android | 31 | 1 | 0 | 0 | 30 |
 
 ## By category
@@ -42,6 +42,14 @@ _Domain-restricted and account-required quests_
 | DOM-003 | Join domain-restricted quest (signed in with the correct account type) <sub>also: Onboarding</sub> | happy | 🟡 | 🟡 | — | iOS: [tst_join_domain_quest_with_correct_domain](RandezVousUITests/Tests/ios/suite_Quest_Access_Restrictions/tst_join_domain_quest_with_correct_domain/test.py) (partial: fabricated Google-provider account; consent screen not driven)<br>Web: [tst_join_domain_quest_with_correct_domain](RandezVousUITests/Tests/web/suite_Domain_Specific_Tests/tst_join_domain_quest_with_correct_domain/test.py) (partial: fabricated Google-provider account; consent screen not driven) |
 | DOM-004 | Join domain-restricted quest (signed in with the wrong account type) offers Switch account <sub>also: Onboarding</sub> | unhappy | ✅ | ✅ | — | iOS: [tst_email_password_user_must_use_google_for_domain_quest](RandezVousUITests/Tests/ios/suite_Quest_Access_Restrictions/tst_email_password_user_must_use_google_for_domain_quest/test.py) (partial: checks Switch Account is offered; the switch is not driven)<br>iOS: [tst_join_domain_quest_blocked_for_wrong_google_domain](RandezVousUITests/Tests/ios/suite_Quest_Access_Restrictions/tst_join_domain_quest_blocked_for_wrong_google_domain/test.py)<br>Web: [tst_onboarding_desktop_shows_google_signin_for_wrong_provider](RandezVousUITests/Tests/web/android/suite_Quest_Onboarding_Access/tst_onboarding_desktop_shows_google_signin_for_wrong_provider/test.py)<br>Web: [tst_join_domain_quest_blocked_for_wrong_google_domain](RandezVousUITests/Tests/web/suite_Domain_Specific_Tests/tst_join_domain_quest_blocked_for_wrong_google_domain/test.py) |
 | DOM-005 | Join domain-restricted quest (not signed in) asks the visitor to sign in <sub>also: Onboarding</sub> | unhappy | ✅ | ✅ | — | iOS: [tst_guest_cannot_join_domain_quest](RandezVousUITests/Tests/ios/suite_Quest_Access_Restrictions/tst_guest_cannot_join_domain_quest/test.py)<br>Web: [tst_join_domain_quest_not_signed_in](RandezVousUITests/Tests/web/suite_Domain_Specific_Tests/tst_join_domain_quest_not_signed_in/test.py) |
+| DOM-006 | Join a password-protected quest with the correct password <sub>also: Onboarding</sub> | happy | ❌ | ❌ | — |   |
+| DOM-007 | Joining a password-protected quest with the wrong password fails <sub>also: Onboarding</sub> | unhappy | ❌ | ❌ | — |   |
+| DOM-008 | Join a domain-restricted, password-protected quest with the right domain and password <sub>also: Onboarding</sub> | happy | ❌ | ❌ | — |   |
+| DOM-009 | Wrong-domain account is refused before the password prompt on a domain-restricted, password-protected quest <sub>also: Onboarding</sub> | unhappy | ❌ | ❌ | — |   |
+| DOM-010 | Right-domain account with the wrong password is refused on a domain-restricted, password-protected quest <sub>also: Onboarding</sub> | unhappy | ❌ | ❌ | — |   |
+| DOM-011 | A member who already joined a password-protected quest is not asked for the password again <sub>also: Onboarding</sub> | happy | ❌ | ❌ | — |   |
+| DOM-012 | A banned user on the allowed domain is refused after entering the correct password <sub>also: Bans</sub> | unhappy | ❌ | ❌ | — |   |
+| DOM-013 | A signed-out visitor to a domain-restricted, password-protected quest signs in, passes the domain check, then enters the password <sub>also: Onboarding</sub> | happy | ❌ | ❌ | — |   |
 
 ### Bans
 
@@ -159,6 +167,14 @@ Scenarios with a platform that is not fully covered.
 |---|---|---|---|
 | ONB-001 | Join quest by link or QR code (signed in) | Android | Use a generic test quest |
 | DOM-003 | Join domain-restricted quest (signed in with the correct account type) | iOS, Web | Use a quest with domain validation enforced |
+| DOM-006 | Join a password-protected quest with the correct password | iOS, Web | Use a quest with a join password and no domain restriction; the account has no grant for it |
+| DOM-007 | Joining a password-protected quest with the wrong password fails | iOS, Web | Use a quest with a join password and no domain restriction |
+| DOM-008 | Join a domain-restricted, password-protected quest with the right domain and password | iOS, Web | Use a quest with both a domain restriction and a join password; sign in with an account on the allowed domain |
+| DOM-009 | Wrong-domain account is refused before the password prompt on a domain-restricted, password-protected quest | iOS, Web | Use a quest with both a domain restriction and a join password; sign in with an account on another domain |
+| DOM-010 | Right-domain account with the wrong password is refused on a domain-restricted, password-protected quest | iOS, Web | Use a quest with both a domain restriction and a join password; sign in with an account on the allowed domain |
+| DOM-011 | A member who already joined a password-protected quest is not asked for the password again | iOS, Web | The account holds a grant for the password-protected quest; then change the quest's password |
+| DOM-012 | A banned user on the allowed domain is refused after entering the correct password | iOS, Web | Use a quest with both a domain restriction and a join password; ban an account on the allowed domain from that quest |
+| DOM-013 | A signed-out visitor to a domain-restricted, password-protected quest signs in, passes the domain check, then enters the password | iOS, Web | Start signed out; use a quest with both a domain restriction and a join password and an account on the allowed domain |
 | BAN-001 | Join quest blocked if the user has a ban on that quest | Android | Use a generic quest. Ban the existing uid from the quest. |
 | LB-003 | Users with equal scores are ordered by completion time | Web | Use a single-activity quest with one user on the leaderboard already. A new user who finishes later should appear after them. |
 | NOT-001 | "Announcements only" gets announcements but not feed posts | Android | Send announcements with a script (right format) or the web UI; send posts with a script or a second simulator. Notifications are only delivered when the user is outside the app. |
