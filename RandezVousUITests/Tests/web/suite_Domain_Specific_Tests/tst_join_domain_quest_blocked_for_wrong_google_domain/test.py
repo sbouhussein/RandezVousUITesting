@@ -18,9 +18,10 @@ def test_join_domain_quest_blocked_for_wrong_google_domain(desktop_safari_driver
     OnboardingPageHelper(driver).click_start_quest()
     access, quest = AccessControlHelper(driver), QuestHelper(driver)
 
-    assert access.is_wrong_domain_message_visible(custom_timeout=30), "Expected the wrong-domain error"
     message = access.get_wrong_domain_message()
-    assert "@randezvous.com" in message and "@gmail.com" in message, f"Message should name both domains: {message!r}"
+    assert message and "@randezvous.com" in message, f"Expected the wrong-domain refusal naming the domain, got {message!r}"
+    signed_in_as = access.get_signed_in_as_text()
+    assert signed_in_as and GOOGLE_WRONG_DOMAIN_EMAIL in signed_in_as, f"It should name the current account, got {signed_in_as!r}"
     assert access.is_visible(access.switch_accounts_button, custom_timeout=5), "Expected a 'Switch accounts' remedy"
     assert not access.is_visible(access.sign_in_with_google_button, custom_timeout=2), \
         "'Sign in with Google' is the wrong-provider remedy; this user already is a Google user"

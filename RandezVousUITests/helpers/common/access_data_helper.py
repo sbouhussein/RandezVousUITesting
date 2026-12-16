@@ -102,15 +102,15 @@ def create_google_domain_password_user(email, password, uid, username):
 
 
 @contextmanager
-def temporary_password_user(email, password, uid, username, org_id=None):
-    """Creates an ordinary email/password account with a username, and on exit deletes it and its leaderboard row in `org_id`."""
+def temporary_password_user(email, password, uid, username, org_id=None, verified=True):
+    """Creates an ordinary email/password account with a username (email confirmed unless verified=False), and on exit deletes it and its leaderboard row in `org_id`."""
     _require_qa()
     delete_user_by_email(email)
     try:
         fb_auth.delete_user(uid)
     except fb_auth.UserNotFoundError:
         pass
-    fb_auth.create_user(uid=uid, email=email, password=password, email_verified=True, display_name=f"QA {username}")
+    fb_auth.create_user(uid=uid, email=email, password=password, email_verified=verified, display_name=f"QA {username}")
     firestore.client().collection("Users").document(uid).set(
         {"username": username, "uid": uid, "email": email, "lastUpdated": firestore.SERVER_TIMESTAMP}, merge=True)
     try:
@@ -147,17 +147,61 @@ def edited_quest(org_id, qid, **fields):
         ref.update({k: original[k] if k in original else firestore.DELETE_FIELD for k in fields})
 
 
-def preload_progress(email, org_id, qid, completed_ids):
-    """Gives `email` a grant and finished activities on `qid`, as if they were completed while it was active.
-    completed_ids maps typeKey ("honor challenge:1000") to "<qid>-<activityId>"."""
+def _join_secret_ref(org_id, qid):
+    # rvsite/functions joinSecretRef: a server-only doc under the quest
+    return (firestore.client().collection("Organizations").document(org_id)
+            .collection("quests").document(qid).collection("private").document("joinPassword"))
+
+
+def set_join_password(org_id, qid, password):
+    """Stores `password` as the quest's join password: plain `{value}` in the server-only doc, which the backend compares trimmed and case-insensitively."""
+    _require_qa()
+    _join_secret_ref(org_id, qid).set({"value": password, "updatedAt": firestore.SERVER_TIMESTAMP, "updatedBy": "automation"})
+
+
+def clear_join_password_attempts(org_id, qid):
+    """Deletes the per-user wrong-password counters, so the 10-guess lockout never carries over between tests."""
+    _require_qa()
+    for doc in _join_secret_ref(org_id, qid).collection("attempts").list_documents():
+        doc.delete()
+
+
+@contextmanager
+def join_password(org_id, qid, password):
+    """Temporarily protects a QA quest with a join password (hasJoinPassword on the quest doc, its value in the quest's private/joinPassword doc),
+    then restores the quest and its secret doc and clears the wrong-guess counters.
+    Enter it before the browser loads the quest: rvsite caches quest definitions per server process."""
+    _require_qa()
+    original = _join_secret_ref(org_id, qid).get()
+    clear_join_password_attempts(org_id, qid)
+    try:
+        set_join_password(org_id, qid, password)
+        with edited_quest(org_id, qid, hasJoinPassword=True):
+            yield
+    finally:
+        clear_join_password_attempts(org_id, qid)
+        if original.exists:
+            _join_secret_ref(org_id, qid).set(original.to_dict())
+        else:
+            _join_secret_ref(org_id, qid).delete()
+
+
+def grant_quest_access(email, org_id, qid):
+    """Writes the questGrants doc a successful join leaves, so the user counts as a member of `qid`."""
     _require_qa()
     uid = fb_auth.get_user_by_email(email).uid
-    user_ref = firestore.client().collection("Users").document(uid)
-    user_ref.collection("questGrants").document(qid).set({
+    firestore.client().collection("Users").document(uid).collection("questGrants").document(qid).set({
         "grantedAt": firestore.SERVER_TIMESTAMP,
         "questPath": {"questType": "organization", "orgId": org_id, "uid": None, "qid": qid},
     })
-    user_ref.set({"questHist": {qid: {"orgId": org_id, "completedIds": completed_ids}}}, merge=True)
+
+
+def preload_progress(email, org_id, qid, completed_ids):
+    """Gives `email` a grant and finished activities on `qid`, as if they were completed while it was active.
+    completed_ids maps typeKey ("honor challenge:1000") to "<qid>-<activityId>"."""
+    grant_quest_access(email, org_id, qid)
+    uid = fb_auth.get_user_by_email(email).uid
+    firestore.client().collection("Users").document(uid).set({"questHist": {qid: {"orgId": org_id, "completedIds": completed_ids}}}, merge=True)
 
 
 def quest_completed_date(email, qid):

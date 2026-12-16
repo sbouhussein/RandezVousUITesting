@@ -1,4 +1,4 @@
-from helpers.ios.custom_quest_helper import QuestHelper
+from helpers.ios.custom_quest_helper import CustomQuestPage, QuestHelper
 from helpers.ios.ios_test_data import GUEST_USERNAME, QUEST_ID
 from helpers.ios.login_page_helper import (
     ChooseUsernameHelper, LoginPageHelper, StartAdventureHelper, WelcomeToQuestHelper,
@@ -14,6 +14,7 @@ class GuestJoinHelper:
         self.quest = QuestHelper(driver)
         self.login = LoginPageHelper(driver)
         self.dashboard = DashboardOverlay(driver)
+        self.code_entry = CustomQuestPage(driver)
         self.welcome = WelcomeToQuestHelper(driver)
         self.choose_username = ChooseUsernameHelper(driver)
         self.adventure = StartAdventureHelper(driver)
@@ -26,7 +27,10 @@ class GuestJoinHelper:
         return self.dashboard.verify_dashboard_is_displayed()
 
     def enter_code(self, quest_code=QUEST_ID):
-        self.dashboard.enter_custom_quest_code(quest_code)
+        """Dashboard's Enter Quest Code -> the code step -> Find Quest (signs in as a guest once the code is found)."""
+        self.dashboard.click_enter_quest_code()
+        self.code_entry.enter_quest_code(quest_code)
+        self.code_entry.click_find_quest()
 
     def continue_past_welcome(self, required=False):
         if required or self.welcome.verify_welcome_modal_is_displayed():

@@ -15,7 +15,8 @@ class DashboardOverlay:
     past_quests_tab = (AppiumBy.ACCESSIBILITY_ID, "Past")
     custom_quests_tab = (AppiumBy.ACCESSIBILITY_ID, "Find")
     joining_custom_quest_header = (AppiumBy.ACCESSIBILITY_ID, "Joining a Custom Quest?")
-    custom_code_input_field = (AppiumBy.CLASS_NAME, "XCUIElementTypeTextField")
+    # Opens the same Enter Quest Code step as the signed-in Find button (CustomQuestPage drives it)
+    enter_quest_code_button = (AppiumBy.IOS_PREDICATE, "type == 'XCUIElementTypeButton' AND label CONTAINS 'Enter Quest Code'")
     sign_up_button = (AppiumBy.ACCESSIBILITY_ID, "Sign Up")
     log_in_button = (AppiumBy.ACCESSIBILITY_ID, "Log In")
 
@@ -25,12 +26,8 @@ class DashboardOverlay:
         except Exception:
             return False
 
-    def enter_custom_quest_code(self, code):
-        field = self.wait.until(EC.element_to_be_clickable(self.custom_code_input_field))
-        field.click()
-        field.send_keys(code + "\n")
-        if self.driver.is_keyboard_shown():
-            self.driver.hide_keyboard()
+    def click_enter_quest_code(self):
+        self.wait.until(EC.element_to_be_clickable(self.enter_quest_code_button)).click()
 
     def click_sign_up(self):
         self.wait.until(EC.element_to_be_clickable(self.sign_up_button)).click()

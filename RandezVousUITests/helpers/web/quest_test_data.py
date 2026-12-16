@@ -17,6 +17,11 @@ DOMAIN_RESTRICTED_TEAM_QUEST_ID = "web-team-domain"       # team-enabled, randez
 OPEN_QUEST_ID = "web-open"                                # no team, open access
 RESTRICTED_QUEST_ID = "web-restricted"                    # no team, randezvous.com only
 
+# Join passwords the password tests put on OPEN_QUEST_ID / RESTRICTED_QUEST_ID for one test (access_data_helper.join_password).
+QUEST_JOIN_PASSWORD = "qa-join-4821"
+CHANGED_QUEST_JOIN_PASSWORD = "qa-join-9307"
+WRONG_QUEST_JOIN_PASSWORD = "not-the-password"
+
 # The geolocation the web tests mock when completing ACTIVITY_QUEST_ID's location activity.
 ACTIVITY_QUEST_LOCATION = (41.282778, -157.829444)
 
@@ -30,6 +35,11 @@ SECOND_USER_EMAIL = "qa_leaderboard_second@example.com"
 SECOND_USER_PASSWORD = "OmarTest123"
 SECOND_USER_UID = "qa-leaderboard-second-user"
 SECOND_USER_USERNAME = "leaderboardsecond"
+# An email/password account whose email is never confirmed
+UNVERIFIED_USER_EMAIL = "qa_unverified_user@example.com"
+UNVERIFIED_USER_PASSWORD = "OmarTest123"
+UNVERIFIED_USER_UID = "qa-unverified-user"
+UNVERIFIED_USER_USERNAME = "unverifiedqa"
 RIGHT_DOMAIN_EMAIL = "test_user@randezvous.com"
 RIGHT_DOMAIN_PASSWORD = "OmarTest123"
 RIGHT_DOMAIN_USERNAME = "webrightdomain"
