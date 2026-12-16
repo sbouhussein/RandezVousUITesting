@@ -42,12 +42,12 @@ def restrict():
 @pytest.fixture
 def second_user():
     """A throwaway email/password account (not on any restricted domain) for tests that need two users; returns (email, password, username)."""
-    with temporary_password_user(SECOND_USER_EMAIL, SECOND_USER_PASSWORD, SECOND_USER_UID, SECOND_USER_USERNAME, ORG_ID):
+    with temporary_password_user(SECOND_USER_EMAIL, SECOND_USER_PASSWORD, SECOND_USER_UID, SECOND_USER_USERNAME):
         yield SECOND_USER_EMAIL, SECOND_USER_PASSWORD, SECOND_USER_USERNAME
 
 
 @pytest.fixture
 def unverified_user():
     """A throwaway email/password account whose email isn't confirmed; returns (email, password)."""
-    with temporary_password_user(UNVERIFIED_USER_EMAIL, UNVERIFIED_USER_PASSWORD, UNVERIFIED_USER_UID, UNVERIFIED_USER_USERNAME, ORG_ID, verified=False):
+    with temporary_password_user(UNVERIFIED_USER_EMAIL, UNVERIFIED_USER_PASSWORD, UNVERIFIED_USER_UID, UNVERIFIED_USER_USERNAME, verified=False):
         yield UNVERIFIED_USER_EMAIL, UNVERIFIED_USER_PASSWORD

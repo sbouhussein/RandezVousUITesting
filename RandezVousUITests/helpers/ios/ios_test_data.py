@@ -10,7 +10,7 @@ OTHER_PASSWORD = "OmarTest123"
 OTHER_USERNAME = "webrightdomain"
 
 # An email/password account that also lists a fake google.com provider on an allowed domain (created per test by
-# access_data_helper.create_google_domain_password_user), so iOS can sign in without Google's screen.
+# access_data_helper.temporary_google_domain_user), so iOS can sign in without Google's screen.
 GOOGLE_DOMAIN_EMAIL = "ios_google_domain@randezvous.com"
 GOOGLE_DOMAIN_UID = "qa-ios-google-domain-user"
 GOOGLE_DOMAIN_PASSWORD = "OmarTest123"

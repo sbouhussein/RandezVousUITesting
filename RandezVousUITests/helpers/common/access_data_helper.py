@@ -77,59 +77,74 @@ def create_user_without_username(email, password):
     return fb_auth.create_user(email=email, password=password).uid
 
 
-def create_google_domain_password_user(email, password, uid, username):
-    """Creates an account that signs in with email and password but also lists a fake `google.com` provider entry on
-    `email`, so an app that checks the provider's domain (iOS) accepts it without Google's sign-in screen.
-    The password hash is SHA-256 of salt + password. Also writes the Users doc with `username`."""
-    _require_qa()
-    delete_user_by_email(email)
-    try:
-        fb_auth.delete_user(uid)
-    except fb_auth.UserNotFoundError:
-        pass
-    salt = b"qa-fake-google-salt"
-    record = fb_auth.ImportUserRecord(
-        uid=uid, email=email, email_verified=True, display_name=f"QA {username}",
-        password_hash=hashlib.sha256(salt + password.encode()).digest(), password_salt=salt,
-        provider_data=[fb_auth.UserProvider(uid=f"qa-google-{uid}", provider_id="google.com", email=email,
-                                            display_name=f"QA {username}")])
-    result = fb_auth.import_users([record], hash_alg=fb_auth.UserImportHash.sha256(rounds=1))
-    if result.failure_count:
-        raise RuntimeError(f"Could not create {email}: {[e.reason for e in result.errors]}")
-    firestore.client().collection("Users").document(uid).set(
-        {"username": username, "uid": uid, "email": email, "lastUpdated": firestore.SERVER_TIMESTAMP}, merge=True)
-    return uid
-
-
 @contextmanager
-def temporary_password_user(email, password, uid, username, org_id=None, verified=True):
-    """Creates an ordinary email/password account with a username (email confirmed unless verified=False), and on exit deletes it and its leaderboard row in `org_id`."""
+def _temporary_user(email, uid, username, create):
+    """Clears any earlier account on `email` or `uid` with its leftover quest data, calls `create()`, writes the Users doc
+    with `username`, and removes it all on exit. Fixed test uids are reused, so stale data would carry over between runs."""
     _require_qa()
-    delete_user_by_email(email)
-    try:
-        fb_auth.delete_user(uid)
-    except fb_auth.UserNotFoundError:
-        pass
-    fb_auth.create_user(uid=uid, email=email, password=password, email_verified=verified, display_name=f"QA {username}")
+    delete_user_by_email(email, uid)
+    create()
     firestore.client().collection("Users").document(uid).set(
         {"username": username, "uid": uid, "email": email, "lastUpdated": firestore.SERVER_TIMESTAMP}, merge=True)
     try:
         yield uid
     finally:
-        delete_user_by_email(email)
-        if org_id:
-            firestore.client().collection("Organizations").document(org_id).collection("leaders").document(uid).delete()
+        delete_user_by_email(email, uid)
 
 
-def delete_user_by_email(email):
-    """Removes the account and its Users doc, if present."""
+def temporary_google_domain_user(email, password, uid, username):
+    """An account that signs in with email and password but also lists a fake `google.com` provider entry on `email`,
+    so an app that checks the provider's domain (iOS) accepts it without Google's sign-in screen.
+    The password hash is SHA-256 of salt + password."""
+    salt = b"qa-fake-google-salt"
+
+    def create():
+        record = fb_auth.ImportUserRecord(
+            uid=uid, email=email, email_verified=True, display_name=f"QA {username}",
+            password_hash=hashlib.sha256(salt + password.encode()).digest(), password_salt=salt,
+            provider_data=[fb_auth.UserProvider(uid=f"qa-google-{uid}", provider_id="google.com", email=email,
+                                                display_name=f"QA {username}")])
+        result = fb_auth.import_users([record], hash_alg=fb_auth.UserImportHash.sha256(rounds=1))
+        if result.failure_count:
+            raise RuntimeError(f"Could not create {email}: {[e.reason for e in result.errors]}")
+
+    return _temporary_user(email, uid, username, create)
+
+
+def temporary_password_user(email, password, uid, username, verified=True):
+    """An ordinary email/password account with a username (email confirmed unless verified=False)."""
+    return _temporary_user(email, uid, username, lambda: fb_auth.create_user(
+        uid=uid, email=email, password=password, email_verified=verified, display_name=f"QA {username}"))
+
+
+def clear_quest_residue(uid):
+    """Deletes the uid's QuestHist and questGrants docs and its leaderboard row in every org; keeps Users/{uid}.
+    A leftover grant makes the join skip its checks; a leftover leaderboard row makes points add up across runs."""
     _require_qa()
+    db = firestore.client()
+    user_ref = db.collection("Users").document(uid)
+    for subcollection in ("QuestHist", "questGrants"):
+        for doc in user_ref.collection(subcollection).list_documents():
+            doc.delete()
+    for org in db.collection("Organizations").list_documents():
+        org.collection("leaders").document(uid).delete()
+
+
+def delete_user_by_email(email, uid=None):
+    """Removes the account on `email` (and any account on `uid`), its Users doc and its quest residue, if present."""
+    _require_qa()
+    uids = {uid} if uid else set()
     try:
-        uid = fb_auth.get_user_by_email(email).uid
+        uids.add(fb_auth.get_user_by_email(email).uid)
     except fb_auth.UserNotFoundError:
-        return
-    firestore.client().collection("Users").document(uid).delete()
-    fb_auth.delete_user(uid)
+        pass
+    for u in uids:
+        clear_quest_residue(u)
+        firestore.client().collection("Users").document(u).delete()
+        try:
+            fb_auth.delete_user(u)
+        except fb_auth.UserNotFoundError:
+            pass
 
 
 @contextmanager

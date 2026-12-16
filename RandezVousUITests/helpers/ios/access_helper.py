@@ -54,6 +54,7 @@ class AccessHelper(CustomQuestPage):
         # Unlock Quest sits under the keyboard (the step ignores the keyboard safe area), so a tap hits the keyboard.
         field = self.wait.until(EC.element_to_be_clickable(self.quest_password_field))
         field.click()
+        field.clear()  # the app keeps a refused password in the field
         field.send_keys(password + "\n")
         if self.driver.is_keyboard_shown():
             self.driver.hide_keyboard()
