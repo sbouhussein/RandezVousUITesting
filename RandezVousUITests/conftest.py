@@ -37,13 +37,17 @@ SAFARI_BUNDLE_ID = os.getenv("SAFARI_BUNDLE_ID", "com.apple.mobilesafari")
 ANDROID_DEVICE_NAME = os.getenv("ANDROID_DEVICE_NAME", "Pixel_8_API_34")
 ANDROID_PLATFORM_VERSION = os.getenv("ANDROID_PLATFORM_VERSION", "14")
 APP_CHECK_DEBUG_TOKEN = os.getenv("FIREBASE_APP_CHECK_DEBUG_TOKEN")
-WEB_APP_PATH = os.getenv("WEB_APP_PATH", "../../RandezVousSite/rvsite")
+# Relative paths are from the repo root, so it doesn't matter where pytest runs (run_tests.sh runs it from RandezVousUITests).
+WEB_APP_PATH = os.path.normpath(os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    os.path.expanduser(os.getenv("WEB_APP_PATH", "../../RandezVousSite/rvsite"))))
 REPORT_RETENTION_COUNT = int(os.getenv("REPORT_RETENTION_COUNT", "20"))
 LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Tests", "logs")
 
 
 # test categories (`pytest -m <name>` or scripts/run_tests.sh), assigned by path
-ACCESS_SUITES = ("suite_Quest_Access_Restrictions", "suite_Quest_Bans", "suite_Domain_Specific_Tests", "suite_Quest_Onboarding_Access")
+ACCESS_SUITES = ("suite_Quest_Access_Restrictions", "suite_Quest_Bans", "suite_Domain_Specific_Tests", "suite_Quest_Onboarding_Access",
+                 "suite_Quest_Password")
 ACCESS_TESTS = ("tst_cannot_join_ended_quest", "tst_complete_expired_quest", "tst_complete_domain_restricted_quest")
 UX_SUITES = ("suite_Custom_Quest_Entry_Point", "suite_Quest_Activity", "suite_Quest_Feed", "suite_Quest_Leaderboard")
 PUSH_SUITES = ("suite_Quest_Notifications",)

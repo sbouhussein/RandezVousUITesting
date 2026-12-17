@@ -13,11 +13,12 @@ class LeaderboardHelper:
     """Custom-quest leaderboard (CustomLeaderboardView); each row is one element labeled like "Rank 2, OmarTesting, 25 points", so assert on username and points, not rank."""
 
     open_button = (AppiumBy.IOS_PREDICATE, "label == 'Leaderboard'")
-    nav_bar = (AppiumBy.IOS_CLASS_CHAIN, '**/XCUIElementTypeNavigationBar[`name == "Leaderboard"`]')
     back_button = (AppiumBy.ACCESSIBILITY_ID, "BackButton")
     find_me_button = (AppiumBy.ACCESSIBILITY_ID, "Find Me")
     empty_state_text = (AppiumBy.IOS_PREDICATE, "label BEGINSWITH 'Users who have attempted quests from'")
     row = (AppiumBy.IOS_PREDICATE, 'label MATCHES "^(Rank [0-9]+|Unranked), .*, [0-9]+ points$"')
+    # The nav title is the quest name in multi-quest orgs, so detect the screen by its content: rows or the empty state.
+    screen = (AppiumBy.IOS_PREDICATE, f"{row[1]} OR {empty_state_text[1]}")
 
     _ROW_LABEL = re.compile(r"^(?:Rank (\d+)|Unranked), (.+?)(?:, team of (\d+))?, (\d+) points$")
 
@@ -56,14 +57,14 @@ class LeaderboardHelper:
 
     def open(self):
         self.wait.until(EC.element_to_be_clickable(self.open_button)).click()
-        self.wait.until(EC.visibility_of_element_located(self.nav_bar))
+        self.wait.until(EC.visibility_of_element_located(self.screen))
 
     def close(self):
         self.wait.until(EC.element_to_be_clickable(self.back_button)).click()
 
     def is_displayed(self):
         try:
-            return self.wait.until(EC.visibility_of_element_located(self.nav_bar)).is_displayed()
+            return self.wait.until(EC.visibility_of_element_located(self.screen)).is_displayed()
         except Exception:
             return False
 

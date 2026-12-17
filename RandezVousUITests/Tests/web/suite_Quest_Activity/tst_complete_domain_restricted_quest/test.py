@@ -22,7 +22,8 @@ def test_complete_domain_restricted_quest(desktop_safari_driver):
         GoogleIdentityHelper(driver).sign_in()
         driver.get(onboarding_url(ACTIVITY_QUEST_ID))
         access = AccessControlHelper(driver)
-        assert access.is_visible(access.domain_requirement_text, custom_timeout=15), "The temporary restriction should be in effect"
+        banner = access.get_access_requirement_banner(custom_timeout=15)
+        assert banner and "@randezvous.com" in banner, f"The temporary restriction should be in effect, got {banner!r}"
         OnboardingPageHelper(driver).click_start_quest()
         quest = QuestHelper(driver)
         WebDriverWait(driver, 30).until(EC.visibility_of_element_located(quest.honor_activity_locator))

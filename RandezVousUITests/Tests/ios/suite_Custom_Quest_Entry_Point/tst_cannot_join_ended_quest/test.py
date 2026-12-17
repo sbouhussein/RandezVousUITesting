@@ -13,6 +13,6 @@ def test_cannot_join_ended_quest(rv_driver):
     access = AccessHelper(rv_driver)
     access.try_join(EXPIRED_QUEST_ID)
 
-    assert access.wait_for_text("This quest has ended and can no longer be joined."), "The ended-quest message should show"
+    assert access.wait_for_text("has ended and can no longer be joined"), "The ended-quest message should show"
     assert not access.is_joined(), "An ended quest must not be joined"
     assert not has_quest_grant(TEST_EMAIL, EXPIRED_QUEST_ID), "An ended quest must not write a grant"

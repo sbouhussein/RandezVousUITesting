@@ -19,7 +19,7 @@ class QuestHelper(BaseHelper, LoginPageHelper, ProfileHelper):
     quests_header = (AppiumBy.ACCESSIBILITY_ID, "Quests")
     active_badge = (AppiumBy.ACCESSIBILITY_ID, "Active")
     custom_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Find")
-    join_quest_page = (AppiumBy.ACCESSIBILITY_ID, "Find a Quest")
+    join_quest_page = (AppiumBy.ACCESSIBILITY_ID, "Enter Quest Code")
     info_button = (AppiumBy.IOS_PREDICATE, "label == 'Quest rules'")
     daily_challenge_section_label = (AppiumBy.ACCESSIBILITY_ID, "DAILY CHALLENGE")
     start_daily_quest_button = (AppiumBy.IOS_CLASS_CHAIN, '**/XCUIElementTypeButton[`name CONTAINS "Start!"`]')
@@ -52,7 +52,7 @@ class QuestHelper(BaseHelper, LoginPageHelper, ProfileHelper):
     def click_custom_quest_button(self):
         self.wait.until(EC.element_to_be_clickable(self.custom_quest_button)).click()
         assert self.wait.until(EC.visibility_of_element_located(self.join_quest_page)).is_displayed(), \
-            "Custom Quest overlay did not appear"
+            "Enter Quest Code screen did not appear"
 
     def click_info_icon(self):
         self.wait.until(EC.element_to_be_clickable(self.info_button)).click()
@@ -85,8 +85,8 @@ class CustomQuestPage(BaseHelper):
     quest_code_input_field = (AppiumBy.CLASS_NAME, "XCUIElementTypeTextField")
     find_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Find Quest")
     clear_search_button = (AppiumBy.ACCESSIBILITY_ID, "Clear Search")
-    found_quest_title_label = (AppiumBy.ACCESSIBILITY_ID, "Found a Custom Quest")
-    start_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Start Quest")
+    # CustomCodeOnboardingView's DoneStep, shown only after a first-time username step.
+    start_adventure_button = (AppiumBy.ACCESSIBILITY_ID, "Start Adventure!")
     create_own_quest_link = (AppiumBy.ACCESSIBILITY_ID, "Want to create a quest of your own?")
     view_requirements_button = (AppiumBy.ACCESSIBILITY_ID, "View Requirements")
     primary_exit_quest_button = (AppiumBy.ACCESSIBILITY_ID, "Exit Quest")
@@ -137,9 +137,7 @@ class CustomQuestPage(BaseHelper):
         quest_helper.click_custom_quest_button()
         self.enter_quest_code(quest_code)
         self.click_find_quest()
-        self.click_start_quest()
-        # A first-time start lands on the quest detail screen, not the Quests list.
-        self.wait.until(EC.visibility_of_element_located(self.primary_exit_quest_button))
+        self.wait_for_joined_quest()
 
     def enter_quest_code(self, code):
         field = self.wait.until(EC.element_to_be_clickable(self.quest_code_input_field))
@@ -149,12 +147,14 @@ class CustomQuestPage(BaseHelper):
     def click_find_quest(self):
         self.wait.until(EC.element_to_be_clickable(self.find_quest_button)).click()
 
-    def verify_quest_is_found(self):
-        return self.wait.until(EC.visibility_of_element_located(self.found_quest_title_label)).is_displayed()
-
-    def click_start_quest(self):
-        start_btn = self.wait.until(EC.presence_of_element_located(self.start_quest_button))
-        self.driver.execute_script('mobile: tap', {'element': start_btn.id, 'x': 10, 'y': 10})
+    def wait_for_joined_quest(self, timeout=30):
+        """Find Quest joins with no confirm step; first-time users get a Start Adventure! screen before the quest."""
+        WebDriverWait(self.driver, timeout).until(EC.any_of(
+            EC.visibility_of_element_located(self.primary_exit_quest_button),
+            EC.visibility_of_element_located(self.start_adventure_button)))
+        if self.is_visible(self.start_adventure_button, custom_timeout=1):
+            self.click(self.start_adventure_button)
+        self.wait.until(EC.visibility_of_element_located(self.primary_exit_quest_button))
 
     def click_clear_search(self):
         self.wait.until(EC.element_to_be_clickable(self.clear_search_button)).click()
