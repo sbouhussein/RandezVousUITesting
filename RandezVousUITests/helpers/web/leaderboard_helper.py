@@ -21,8 +21,7 @@ class LeaderboardPageHelper(BaseHelper):
         self.wait.until(EC.presence_of_element_located(self.rows))
 
     def get_rows(self):
-        """[{"username", "points", "completed"}] in the page's order. rvsite sorts by the quest score only; it does
-        not break ties by completion time the way the iOS app does."""
+        """[{"username", "points", "completed"}] in the page's order: quest score, then earliest completion."""
         rows = []
         for item in self.driver.find_elements(*self.rows):
             points = _POINTS.search(item.text)
