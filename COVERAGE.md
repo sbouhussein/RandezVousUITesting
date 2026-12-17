@@ -12,7 +12,7 @@ Generated from [`RandezVousUITests/scenarios.yaml`](RandezVousUITests/scenarios.
 | Platform | Scenarios | Covered | Partial | App gap | Not covered |
 |---|---:|---:|---:|---:|---:|
 | iOS | 81 | 52 | 5 | 0 | 24 |
-| Web | 80 | 50 | 5 | 2 | 23 |
+| Web | 80 | 51 | 5 | 1 | 23 |
 | Android | 31 | 1 | 0 | 0 | 30 |
 
 ## By category
@@ -118,7 +118,7 @@ _Points and ranking_
 |---|---|---|:-:|:-:|:-:|---|
 | LB-001 | On joining, the user has the quest's starting points | happy | ✅ | ✅ | — | iOS: [tst_leaderboard_points_and_order](RandezVousUITests/Tests/ios/suite_Quest_Leaderboard/tst_leaderboard_points_and_order/test.py)<br>Web: [tst_leaderboard_points](RandezVousUITests/Tests/web/suite_Quest_Leaderboard/tst_leaderboard_points/test.py) |
 | LB-002 | On completing a quest, the user gets the completion bonus | happy | ✅ | ✅ | — | iOS: [tst_Complete_Quest_From_Login](RandezVousUITests/Tests/ios/suite_Quest_Activity/tst_Complete_Quest_From_Login/test.py)<br>iOS: [tst_leaderboard_points_and_order](RandezVousUITests/Tests/ios/suite_Quest_Leaderboard/tst_leaderboard_points_and_order/test.py)<br>Web: [tst_leaderboard_points](RandezVousUITests/Tests/web/suite_Quest_Leaderboard/tst_leaderboard_points/test.py) |
-| LB-003 | Users with equal scores are ordered by completion time | happy | ✅ | ⚠️ | — | iOS: [tst_leaderboard_points_and_order](RandezVousUITests/Tests/ios/suite_Quest_Leaderboard/tst_leaderboard_points_and_order/test.py)<br>Web: [tst_leaderboard_order_by_completion_date](RandezVousUITests/Tests/web/suite_Quest_Leaderboard/tst_leaderboard_order_by_completion_date/test.py) (xfail: app gap) |
+| LB-003 | Users with equal scores are ordered by completion time | happy | ✅ | ✅ | — | iOS: [tst_leaderboard_points_and_order](RandezVousUITests/Tests/ios/suite_Quest_Leaderboard/tst_leaderboard_points_and_order/test.py)<br>Web: [tst_leaderboard_order_by_completion_date](RandezVousUITests/Tests/web/suite_Quest_Leaderboard/tst_leaderboard_order_by_completion_date/test.py) |
 
 ### Notifications
 
@@ -176,7 +176,6 @@ Scenarios with a platform that is not fully covered.
 | DOM-012 | A banned user on the allowed domain can't join a password-protected quest, with the ban (not a password error) as the reason | iOS, Web | Use a quest with both a domain restriction and a join password; ban an account on the allowed domain from that quest |
 | DOM-013 | A signed-out visitor to a domain-restricted, password-protected quest signs in, passes the domain check, then enters the password | iOS, Web | Start signed out; use a quest with both a domain restriction and a join password and an account on the allowed domain |
 | BAN-001 | Join quest blocked if the user has a ban on that quest | Android | Use a generic quest. Ban the existing uid from the quest. |
-| LB-003 | Users with equal scores are ordered by completion time | Web | Use a single-activity quest with one user on the leaderboard already. A new user who finishes later should appear after them. |
 | NOT-001 | "Announcements only" gets announcements but not feed posts | Android | Send announcements with a script (right format) or the web UI; send posts with a script or a second simulator. Notifications are only delivered when the user is outside the app. |
 | NOT-002 | "Announcements only" is the default setting for a new member | Web, Android | Send announcements with a script (right format) or the web UI; send posts with a script or a second simulator. Notifications are only delivered when the user is outside the app. |
 | NOT-003 | "All" gets both announcements and feed posts | Android | Send announcements with a script (right format) or the web UI; send posts with a script or a second simulator. Notifications are only delivered when the user is outside the app. |

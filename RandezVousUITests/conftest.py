@@ -632,7 +632,11 @@ def pytest_runtest_makereport(item, call):
     if report.failed:
         test_entry["status"] = "FAILED"
 
-        if call.excinfo:
+        if call.excinfo is None and isinstance(report.longrepr, str):  # xfail(strict=True) passed: no exception to show
+            test_entry["error_msg"] = f"{report.longrepr}\nThe test passed but is marked as an expected failure; remove the xfail marker if the app gap is fixed."
+            test_entry["failure_line"] = "No failure: the test body passed."
+            test_entry["skip_reason"] = report.longrepr
+        elif call.excinfo:
             test_entry["error_msg"] = str(call.excinfo.value)
             try:
                 # Innermost frame in our own code, skipping the stdlib and installed packages.

@@ -19,15 +19,14 @@ def finish_quest(driver, accounts, email):
     assert quest.verify_quest_completion(), f"{email} finishing the only activity should finish the quest"
 
 
-# rvsite sorts the leaderboard by quest score only, so equal scores come back in descending uid order (Firestore's tie-break), not completion order (iOS breaks ties by date).
+# The backend returns equal scores in descending uid order; rvsite's page (rankParticipants) re-sorts ties by completion time.
 @pytest.mark.scenario("LB-003")
-@pytest.mark.xfail(strict=True, reason="Application gap: rvsite's leaderboard has no completion-time tie-break")
 def test_leaderboard_order_by_completion_date(desktop_safari_driver, second_user):
     """Two users finish the same quest with equal scores; the one who finished first is listed first."""
     second_email, second_password, second_username = second_user
     accounts = {TEST_USER_EMAIL: (TEST_USER_PASSWORD, TEST_USERNAME), second_email: (second_password, second_username)}
     cleanup_user_data(target_email=TEST_USER_EMAIL)
-    first, second = sorted(accounts, key=user_uid)  # the smaller uid finishes first, so the descending-uid tie order can't pass by luck
+    first, second = sorted(accounts, key=user_uid)  # the smaller uid finishes first, so the backend's descending-uid order can't pass by luck
     driver = desktop_safari_driver
     finish_quest(driver, accounts, first)
     HomepageHelper(driver).sign_out()
