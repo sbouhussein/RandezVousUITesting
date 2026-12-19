@@ -328,6 +328,35 @@ scenarios:
     setup: Same as ACT-008, but before the window opens or (location) after it closes
     notes: The iOS app has no such lock, so iOS is not applicable
 
+  - id: ACT-010
+    title: Complete multiple-choice trivia after a wrong pick (option greyed out, penalty applied, explanation shown)
+    categories: [Activity Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Temporarily make the generic test quest's Trivia activity (1003) multiple choice (helpers/common/multiple_choice_data.py)
+
+  - id: ACT-011
+    title: Wrong multiple-choice pick stays disabled after reopening the activity
+    categories: [Activity Completion]
+    path: unhappy
+    platforms: [ios, web]
+    setup: Temporarily make the generic test quest's Trivia activity (1003) multiple choice (helpers/common/multiple_choice_data.py)
+
+  - id: ACT-012
+    title: Multiple-choice question left open after the quest is finished keeps its missed options greyed out when reopened
+    categories: [Activity Completion, Quest Completion]
+    path: happy
+    platforms: [ios, web]
+    setup: Quest web-team-points (200 points to win; figures in helpers/common/multiple_choice_data.py). Reach the goal without the Riddle activity, finish the quest, miss a Riddle option, then reopen it. The miss is still disabled and the Riddle can still be completed, minus its penalty.
+
+  - id: ACT-013
+    title: Guest's multiple-choice misses carry over when signing in to an existing account
+    categories: [Activity Completion, Onboarding]
+    path: happy
+    platforms: [ios]
+    setup: Quest web-team-points (200 points to win; figures in helpers/common/multiple_choice_data.py). Join as a guest, miss a Trivia option, then sign in to an existing account. The option is still disabled and the penalty still applies.
+    notes: 'iOS only: web has no guest accounts, so a signed-out visitor can''t answer'
+
   # ---- Quest completion --------------------------------------------------------------------------
   - id: CMP-001
     title: Complete quest (all activities)
@@ -430,6 +459,13 @@ scenarios:
     setup: >-
       Use a single-activity quest with one user on the leaderboard already. A new user who finishes later
       should appear after them.
+
+  - id: LB-004
+    title: Multiple-choice penalty is subtracted from leaderboard points
+    categories: [Leaderboard]
+    path: happy
+    platforms: [ios, web]
+    setup: Temporarily make the generic test quest's Trivia activity (1003) multiple choice (helpers/common/multiple_choice_data.py)
 
   # ---- Notifications -----------------------------------------------------------------------------
   - id: NOT-001
@@ -668,3 +704,10 @@ scenarios:
     path: happy
     platforms: [ios, web, android]
     setup: Open the org leaderboard with no quest filter; team rows only show when filtered to the team quest.
+
+  - id: TEAM-023
+    title: Only the completer's multiple-choice misses reduce the team score
+    categories: [Teams, Activity Completion]
+    path: happy
+    platforms: [ios, web, android]
+    setup: Quest web-team-points (200 points to win; figures in helpers/common/multiple_choice_data.py). A and B on one team both miss the Trivia question, then A completes it. Only A's misses are subtracted, and the team points on web and iOS match the leaderboard.

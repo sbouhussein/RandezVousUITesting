@@ -304,3 +304,16 @@ def delete_subscriber(email, org_id, qid):
     """Removes the user's subscriber doc so the next join starts from the app's default setting."""
     _require_qa()
     _subscriber_ref(email, org_id, qid).delete()
+
+
+def wrong_picks(email, qid, activity_id, expected=None, timeout=10):
+    """The user's recorded multiple-choice misses for one activity (questHist.<qid>.wrongPicks), waiting up to `timeout` for `expected`."""
+    uid = fb_auth.get_user_by_email(email).uid
+    key = f"{qid}-{activity_id}"
+    deadline = time.monotonic() + timeout
+    while True:
+        hist = (firestore.client().collection("Users").document(uid).get().to_dict() or {}).get("questHist", {})
+        picks = ((hist.get(qid) or {}).get("wrongPicks") or {}).get(key, [])
+        if expected is None or picks == expected or time.monotonic() > deadline:
+            return picks
+        time.sleep(1)

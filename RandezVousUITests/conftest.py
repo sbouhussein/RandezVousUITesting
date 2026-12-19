@@ -249,12 +249,20 @@ _NETWORK_LOG_PATTERN = re.compile(
     r"AppCheck|Unauthenticated|Must be signed in|status \d{3}|response_status=\d+",
     re.IGNORECASE,
 )
+# Apple's own network plumbing (DNS, task resume, per-request summaries) is echoed only when it
+# reports a problem; the app's own lines always are. "NoError" is the resolver's success value.
+_APPLE_SUBSYSTEM = re.compile(r"\] \[com\.apple\.")
+_NETWORK_PROBLEM = re.compile(
+    r"\b(error(?!=NoError)|failed|failure|unauthenticated|denied)\b|response_status=[45]\d\d",
+    re.IGNORECASE,
+)
+_REQUEST_SUMMARY = "[com.apple.CFNetwork:Summary]"
 
 
 @pytest.fixture
 def ios_device_log(request):
     """Saves the RandezVous process's simulator console log for the test's duration to
-    Tests/logs/device_console/<test_name>.log and echoes the network-relevant lines. That's where
+    Tests/logs/device_console/<test_name>.log and echoes network errors and failed requests. That's where
     an App Check rejection can be told apart from a Cloud Function's own auth check (both surface
     client-side as "Unauthenticated").
 
@@ -283,14 +291,18 @@ def ios_device_log(request):
         f.write(result.stdout)
 
     network_lines = [line for line in result.stdout.splitlines() if _NETWORK_LOG_PATTERN.search(line)]
+    request_count = sum(_REQUEST_SUMMARY in line for line in network_lines)
+    problem_lines = [line for line in network_lines
+                     if not _APPLE_SUBSYSTEM.search(line) or _NETWORK_PROBLEM.search(line)]
 
     print(f"\n📱 Device console log saved to: {log_path}")
-    if network_lines:
-        print("📡 Network-relevant lines from this test:")
-        for line in network_lines:
+    print(f"📡 {request_count} network requests in this test's window.")
+    if problem_lines:
+        print("📡 Network errors and app network lines:")
+        for line in problem_lines:
             print(f"    {line}")
     else:
-        print("📡 No network-relevant lines found in this test's window.")
+        print("📡 No network errors or failed requests.")
 
 
 @pytest.fixture

@@ -13,6 +13,7 @@ from firebase_admin import auth, credentials, firestore, storage
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "RandezVousUITests"))
+from helpers.common.multiple_choice_data import TEAM_POINTS_FIELDS  # noqa: E402
 from helpers.web import quest_test_data as data  # noqa: E402
 
 QA_PROJECT = "randezvous-qa"
@@ -52,8 +53,9 @@ LOCATION = activity(1004, "Location Activity", "location",
                     address="Web test location (mocked via geolocation override)",
                     coordinates={"latitude": data.ACTIVITY_QUEST_LOCATION[0],
                                  "longitude": data.ACTIVITY_QUEST_LOCATION[1]})
+RIDDLE = activity(1005, "Riddle Activity", "prompt")
 
-# (qid, title, description, activities, extras). `prompts`/`answers` map activity id -> text.
+# (qid, title, description, activities, extras). `prompts`/`answers` map activity id -> text; `fields` are extra quest-doc fields.
 FIXTURES = [
     dict(qid=data.ACTIVITY_QUEST_ID, title="Web Activity Quest",
          description="Web UI tests: one of every activity type.",
@@ -69,6 +71,11 @@ FIXTURES = [
     dict(qid=data.DOMAIN_RESTRICTED_TEAM_QUEST_ID, title="Web Team Quest (randezvous.com only)",
          description="Web UI tests: team-enabled, restricted to randezvous.com Google accounts.",
          activities=[HONOR], team=True, policy=RESTRICTED_POLICY),
+    dict(qid=data.TEAM_POINTS_QUEST_ID, title="Web Team Points Quest",
+         description="UI tests: team-enabled, points to win, every activity type and two multiple-choice questions.",
+         activities=[HONOR, PHOTO, PROMPT, TRIVIA, LOCATION, RIDDLE], team=True,
+         prompts={"1002": "Say Something", "1003": "Which came first?", "1005": "What repeats everything you say?"},
+         fields=TEAM_POINTS_FIELDS),
     dict(qid=data.OPEN_QUEST_ID, title="Web Open Quest",
          description="Web UI tests: no teams, open to any account.",
          activities=[HONOR]),
@@ -105,6 +112,7 @@ def seed_quest(db, bucket, template, fx):
         startTime=fx.get("start", ACTIVE_START), endTime=fx.get("end", ACTIVE_END),
         infoUpdatedAt=firestore.SERVER_TIMESTAMP,
     )
+    doc.update(fx.get("fields", {}))
     doc.pop("teamSetup", None)
     if fx.get("team"):
         doc["teamSetup"] = {"enabled": True}
@@ -115,7 +123,8 @@ def seed_quest(db, bucket, template, fx):
         json.dumps(fx["activities"]), content_type="application/json")
     db.collection("quest_index").document(qid).set(
         {"qid": qid, "orgId": data.ORG_ID, "createdAt": firestore.SERVER_TIMESTAMP})
-    org.update({"privateQids": firestore.ArrayUnion([qid])})
+    # privateQids is reserved for password-protected quests; rvsite hides those quests' leaderboards from non-admins.
+    org.update({"qids": firestore.ArrayUnion([qid]), "privateQids": firestore.ArrayRemove([qid])})
     print(f"  quest  {qid}")
 
 
