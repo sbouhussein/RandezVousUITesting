@@ -1,3 +1,5 @@
+import xml.etree.ElementTree as ET
+
 from appium.webdriver.common.appiumby import AppiumBy
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.support.ui import WebDriverWait
@@ -298,6 +300,50 @@ class CustomQuestPage(BaseHelper):
         self.click_view_prompt()
         self.enter_prompt(response_text)
         self.click_check_answer()
+
+    # Multiple choice (PromptResponseView choiceList): one button per option in place of the text box
+
+    # The prompt sheet's visible Cancel; a hidden twin balances the header
+    prompt_cancel_button = (AppiumBy.IOS_CLASS_CHAIN, '**/XCUIElementTypeButton[`label == "Cancel" AND enabled == 1`]')
+
+    @staticmethod
+    def choice_button(choice):
+        return (AppiumBy.IOS_CLASS_CHAIN, f'**/XCUIElementTypeButton[`label == "{choice}"`]')
+
+    def open_multiple_choice(self, activity):
+        """Opens the activity's prompt screen, where multiple-choice options replace the text box."""
+        self.click_trivia_activity(activity)
+        self.click_check_requirements()
+        self.click_view_prompt()
+
+    def pick_choice(self, choice):
+        print(f"Picking option: {choice}")
+        self.wait.until(EC.element_to_be_clickable(self.choice_button(choice))).click()
+
+    def is_choice_disabled(self, choice):
+        return self.wait.until(EC.presence_of_element_located(self.choice_button(choice))).get_attribute("enabled") == "false"
+
+    def is_label_visible(self, text, custom_timeout=5):
+        return self.is_visible((AppiumBy.ACCESSIBILITY_ID, text), custom_timeout=custom_timeout)
+
+    def points_screen_labels(self, headline, timeout=10):
+        """All labels on the points screen once `headline` shows, else []; one snapshot, as it closes itself within seconds."""
+        def labels(driver):
+            found = [el.get("label") for el in ET.fromstring(driver.page_source.encode()).iter()]
+            return found if headline in found else False
+        try:
+            return WebDriverWait(self.driver, timeout, poll_frequency=0.2).until(labels)
+        except TimeoutException:
+            return []
+
+    def close_prompt(self):
+        self.wait.until(EC.element_to_be_clickable(self.prompt_cancel_button)).click()
+
+    def finish_after_correct_pick(self):
+        """Leaves the activity once the points screen has dismissed the prompt, like complete_trivia_activity."""
+        self.dismiss_rating_popup_if_present()
+        self.click_out_of_activity()
+        self.click_back()
 
     def is_trivia_incorrect_message_visible(self):
         try:

@@ -14,6 +14,7 @@ ACTIVITY_QUEST_ID = "web-activity-quest"                  # honor, photo, prompt
 EXPIRED_QUEST_ID = "web-expired-quest"                    # honor + prompt, end time in the past
 TEAM_QUEST_ID = "web-team-open"                           # team-enabled, open access
 DOMAIN_RESTRICTED_TEAM_QUEST_ID = "web-team-domain"       # team-enabled, randezvous.com only
+TEAM_POINTS_QUEST_ID = "web-team-points"                  # team-enabled, 200 points to win, every activity type + two multiple choice; web and iOS
 OPEN_QUEST_ID = "web-open"                                # no team, open access
 RESTRICTED_QUEST_ID = "web-restricted"                    # no team, randezvous.com only
 

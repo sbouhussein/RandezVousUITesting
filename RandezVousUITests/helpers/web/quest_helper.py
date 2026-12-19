@@ -14,6 +14,7 @@ class QuestHelper(BaseHelper):
     trivia_activity_locator = (By.XPATH, "//h4[normalize-space()='Trivia Activity']")
     complete_trivia_button = (By.XPATH, "//button[@aria-label='Complete Trivia Activity']")
     trivia_error_message = (By.XPATH, "//p[normalize-space()='Response is incorrect.']")
+    close_dialog_button = (By.XPATH, "//div[@role='dialog']//button[@aria-label='Close']")
     # Shown when a signed-out visitor tries to complete an activity
     sign_in_required_modal = (By.XPATH, "//*[normalize-space()='Sign in to complete this activity and track your points.']")
     # Any text a refused join shows (restricted / domain / not authorized)
@@ -218,6 +219,36 @@ class QuestHelper(BaseHelper):
 
     def is_window_passed_visible(self):
         return self.is_visible(self.window_passed_message, custom_timeout=5)
+
+    # Multiple choice (rvsite ActivityCompletion ChoicePanel): one button per option inside the dialog
+
+    @staticmethod
+    def choice_button(choice):
+        return (By.XPATH, f"//div[@role='dialog']//button[normalize-space()='{choice}']")
+
+    def pick_choice(self, choice):
+        print(f"Picking option: {choice}")
+        self.click(self.choice_button(choice))
+
+    def is_choice_disabled(self, choice):
+        return not self.wait.until(EC.presence_of_element_located(self.choice_button(choice))).is_enabled()
+
+    def is_text_visible(self, text, custom_timeout=10):
+        return self.is_visible((By.XPATH, f"//*[normalize-space()='{text}']"), custom_timeout=custom_timeout)
+
+    def close_dialog(self):
+        self.click(self.close_dialog_button)
+
+    def is_text_on_activity_details(self, activity_name, text):
+        """Opens the activity's details page, checks for `text`, then goes back (like verify_activity_completion)."""
+        details = (By.XPATH, f"//button[@aria-label='View details for {activity_name} Activity']")
+        if not self.is_visible(details, custom_timeout=2):  # the button sits in the card's accordion
+            self.click((By.XPATH, f"//h4[normalize-space()='{activity_name} Activity']"))
+        self.click(details)
+        result = self.is_text_visible(text)
+        self.driver.back()
+        self.is_visible(details, custom_timeout=5)
+        return result
 
     def is_trivia_error_visible(self):
         return self.is_visible(self.trivia_error_message, custom_timeout=3)

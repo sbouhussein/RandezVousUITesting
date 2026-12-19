@@ -11,9 +11,9 @@ Generated from [`RandezVousUITests/scenarios.yaml`](RandezVousUITests/scenarios.
 
 | Platform | Scenarios | Covered | Partial | App gap | Not covered |
 |---|---:|---:|---:|---:|---:|
-| iOS | 81 | 52 | 5 | 0 | 24 |
-| Web | 80 | 51 | 5 | 1 | 23 |
-| Android | 31 | 1 | 0 | 0 | 30 |
+| iOS | 87 | 55 | 5 | 0 | 27 |
+| Web | 85 | 54 | 5 | 1 | 25 |
+| Android | 32 | 1 | 0 | 0 | 31 |
 
 ## By category
 
@@ -84,6 +84,10 @@ _Completing (or failing) individual activities_
 | ACT-007 | Fail to complete location activity (out of range) | unhappy | ✅ | ✅ | — | iOS: [tst_Fail_To_Complete_Location_Activity](RandezVousUITests/Tests/ios/suite_Quest_Activity/tst_Fail_To_Complete_Location_Activity/test.py)<br>Web: [tst_fail_to_complete_location_activity](RandezVousUITests/Tests/web/suite_Quest_Activity/tst_fail_to_complete_location_activity/test.py) |
 | ACT-008 | Complete event activity (activity with a start time) inside its window | happy | ✅ | ✅ | — | iOS: [tst_complete_activity_with_start_time](RandezVousUITests/Tests/ios/suite_Quest_Activity/tst_complete_activity_with_start_time/test.py)<br>Web: [tst_complete_activity_with_start_time](RandezVousUITests/Tests/web/suite_Quest_Activity/tst_complete_activity_with_start_time/test.py)<br>Web: [tst_complete_location_activity_with_start_time](RandezVousUITests/Tests/web/suite_Quest_Activity/tst_complete_location_activity_with_start_time/test.py) |
 | ACT-009 | Fail to complete event activity outside its time window | unhappy | — | ✅ | — | Web: [tst_fail_to_complete_activity_before_start_time](RandezVousUITests/Tests/web/suite_Quest_Activity/tst_fail_to_complete_activity_before_start_time/test.py)<br>Web: [tst_fail_to_complete_location_activity_after_window](RandezVousUITests/Tests/web/suite_Quest_Activity/tst_fail_to_complete_location_activity_after_window/test.py) |
+| ACT-010 | Complete multiple-choice trivia after a wrong pick (option greyed out, penalty applied, explanation shown) | happy | ✅ | ✅ | — | iOS: [tst_Multiple_Choice_Activity](RandezVousUITests/Tests/ios/suite_Quest_Activity/tst_Multiple_Choice_Activity/test.py)<br>Web: [tst_complete_multiple_choice_activity](RandezVousUITests/Tests/web/suite_Quest_Activity/tst_complete_multiple_choice_activity/test.py) |
+| ACT-011 | Wrong multiple-choice pick stays disabled after reopening the activity | unhappy | ✅ | ✅ | — | iOS: [tst_Multiple_Choice_Wrong_Pick_Persists](RandezVousUITests/Tests/ios/suite_Quest_Activity/tst_Multiple_Choice_Wrong_Pick_Persists/test.py)<br>Web: [tst_multiple_choice_wrong_pick_persists](RandezVousUITests/Tests/web/suite_Quest_Activity/tst_multiple_choice_wrong_pick_persists/test.py) |
+| ACT-012 | Multiple-choice question left open after the quest is finished keeps its missed options greyed out when reopened <sub>also: Quest Completion</sub> | happy | ❌ | ❌ | — |   |
+| ACT-013 | Guest's multiple-choice misses carry over when signing in to an existing account <sub>also: Onboarding</sub> | happy | ❌ | — | — |   |
 
 ### Quest Completion
 
@@ -119,6 +123,7 @@ _Points and ranking_
 | LB-001 | On joining, the user has the quest's starting points | happy | ✅ | ✅ | — | iOS: [tst_leaderboard_points_and_order](RandezVousUITests/Tests/ios/suite_Quest_Leaderboard/tst_leaderboard_points_and_order/test.py)<br>Web: [tst_leaderboard_points](RandezVousUITests/Tests/web/suite_Quest_Leaderboard/tst_leaderboard_points/test.py) |
 | LB-002 | On completing a quest, the user gets the completion bonus | happy | ✅ | ✅ | — | iOS: [tst_Complete_Quest_From_Login](RandezVousUITests/Tests/ios/suite_Quest_Activity/tst_Complete_Quest_From_Login/test.py)<br>iOS: [tst_leaderboard_points_and_order](RandezVousUITests/Tests/ios/suite_Quest_Leaderboard/tst_leaderboard_points_and_order/test.py)<br>Web: [tst_leaderboard_points](RandezVousUITests/Tests/web/suite_Quest_Leaderboard/tst_leaderboard_points/test.py) |
 | LB-003 | Users with equal scores are ordered by completion time | happy | ✅ | ✅ | — | iOS: [tst_leaderboard_points_and_order](RandezVousUITests/Tests/ios/suite_Quest_Leaderboard/tst_leaderboard_points_and_order/test.py)<br>Web: [tst_leaderboard_order_by_completion_date](RandezVousUITests/Tests/web/suite_Quest_Leaderboard/tst_leaderboard_order_by_completion_date/test.py) |
+| LB-004 | Multiple-choice penalty is subtracted from leaderboard points | happy | ✅ | ✅ | — | iOS: [tst_Multiple_Choice_Activity](RandezVousUITests/Tests/ios/suite_Quest_Activity/tst_Multiple_Choice_Activity/test.py)<br>Web: [tst_multiple_choice_penalty_points](RandezVousUITests/Tests/web/suite_Quest_Leaderboard/tst_multiple_choice_penalty_points/test.py) |
 
 ### Notifications
 
@@ -161,6 +166,7 @@ _Team quests_
 | TEAM-020 | Team shows as one leaderboard row with its full roster; members' solo rows are hidden <sub>also: Leaderboard</sub> | happy | ❌ | ❌ | ❌ |   |
 | TEAM-021 | Teams and solo players are ranked together by score, ties by completion time <sub>also: Leaderboard</sub> | happy | ❌ | ❌ | ❌ |   |
 | TEAM-022 | Org-wide (all quests) leaderboard shows individuals, not team rows <sub>also: Leaderboard</sub> | happy | ❌ | ❌ | ❌ |   |
+| TEAM-023 | Only the completer's multiple-choice misses reduce the team score <sub>also: Activity Completion</sub> | happy | ❌ | ❌ | ❌ |   |
 
 ## Open gaps
 
@@ -176,6 +182,8 @@ Scenarios with a platform that is not fully covered.
 | DOM-012 | A banned user on the allowed domain can't join a password-protected quest, with the ban (not a password error) as the reason | iOS, Web | Use a quest with both a domain restriction and a join password; ban an account on the allowed domain from that quest |
 | DOM-013 | A signed-out visitor to a domain-restricted, password-protected quest signs in, passes the domain check, then enters the password | iOS, Web | Start signed out; use a quest with both a domain restriction and a join password and an account on the allowed domain |
 | BAN-001 | Join quest blocked if the user has a ban on that quest | Android | Use a generic quest. Ban the existing uid from the quest. |
+| ACT-012 | Multiple-choice question left open after the quest is finished keeps its missed options greyed out when reopened | iOS, Web | Quest web-team-points (200 points to win; figures in helpers/common/multiple_choice_data.py). Reach the goal without the Riddle activity, finish the quest, miss a Riddle option, then reopen it. The miss is still disabled and the Riddle can still be completed, minus its penalty. |
+| ACT-013 | Guest's multiple-choice misses carry over when signing in to an existing account | iOS | Quest web-team-points (200 points to win; figures in helpers/common/multiple_choice_data.py). Join as a guest, miss a Trivia option, then sign in to an existing account. The option is still disabled and the penalty still applies. |
 | NOT-001 | "Announcements only" gets announcements but not feed posts | Android | Send announcements with a script (right format) or the web UI; send posts with a script or a second simulator. Notifications are only delivered when the user is outside the app. |
 | NOT-002 | "Announcements only" is the default setting for a new member | Web, Android | Send announcements with a script (right format) or the web UI; send posts with a script or a second simulator. Notifications are only delivered when the user is outside the app. |
 | NOT-003 | "All" gets both announcements and feed posts | Android | Send announcements with a script (right format) or the web UI; send posts with a script or a second simulator. Notifications are only delivered when the user is outside the app. |
@@ -204,3 +212,4 @@ Scenarios with a platform that is not fully covered.
 | TEAM-020 | Team shows as one leaderboard row with its full roster; members' solo rows are hidden | iOS, Web, Android | A and B on one team with points and one additional member. One row with team name, icon and score; no rows for A or B; expanding it lists A, B and the additional member. |
 | TEAM-021 | Teams and solo players are ranked together by score, ties by completion time | iOS, Web, Android | One team and one solo player (third account), first with different scores, then equal scores. |
 | TEAM-022 | Org-wide (all quests) leaderboard shows individuals, not team rows | iOS, Web, Android | Open the org leaderboard with no quest filter; team rows only show when filtered to the team quest. |
+| TEAM-023 | Only the completer's multiple-choice misses reduce the team score | iOS, Web, Android | Quest web-team-points (200 points to win; figures in helpers/common/multiple_choice_data.py). A and B on one team both miss the Trivia question, then A completes it. Only A's misses are subtracted, and the team points on web and iOS match the leaderboard. |
